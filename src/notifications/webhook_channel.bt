@@ -59,11 +59,10 @@ typed Actor subclass: WebhookChannel
       url: self.url
       options: #{#timeout => self.timeout, #body => payload}
     shouldRetry := result isError ifTrue: [true] ifFalse: [result unwrap ok not]
-    shouldRetry
-      ifFalse: [
-        self.pendingCount := self.pendingCount - 1
-        ^self
-      ]
+    shouldRetry ifFalse: [
+      self.pendingCount := self.pendingCount - 1
+      ^self
+    ]
     n < self.maxRetries
       ifTrue: [
         delay := self.retryDelay * (2 raisedTo: n - 1)
@@ -84,16 +83,15 @@ typed Actor subclass: WebhookChannel
       nil -> "";
       r :: CheckResult -> r details
     ]
-    Json
-      generate: #{
-        "type" => event type printString,
-        "check" => event check name,
-        "target" => event check target,
-        "status" => status,
-        "details" => details,
-        "previousStatus" => event previousStatus printString,
-        "timestamp" => event timestamp printString
-      }
+    Json generate: #{
+      "type" => event type printString,
+      "check" => event check name,
+      "target" => event check target,
+      "status" => status,
+      "details" => details,
+      "previousStatus" => event previousStatus printString,
+      "timestamp" => event timestamp printString
+    }
 
   // ===== Accessors =====
 

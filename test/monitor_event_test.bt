@@ -10,12 +10,7 @@ TestCase subclass: MonitorEventTest
     mon := AlertLog spawn
     chk := StubCheck name: "chk" target: "localhost"
     res := CheckResult ok: "chk" details: "up"
-    event := MonitorEvent
-      type: #alert
-      monitor: mon
-      check: chk
-      result: res
-      previousStatus: #ok
+    event := MonitorEvent type: #alert monitor: mon check: chk result: res previousStatus: #ok
     self assert: event type equals: #alert
     self assert: event monitor equals: mon
     self assert: event check equals: chk
@@ -24,68 +19,33 @@ TestCase subclass: MonitorEventTest
     mon stop
 
   testFactoryAutoStampsTimestamp =>
-    event := MonitorEvent
-      type: #alert
-      monitor: nil
-      check: nil
-      result: nil
-      previousStatus: #unknown
+    event := MonitorEvent type: #alert monitor: nil check: nil result: nil previousStatus: #unknown
     self deny: event timestamp == nil
 
   // --- Predicates ---
   testIsAlertForAlertType =>
-    event := MonitorEvent
-      type: #alert
-      monitor: nil
-      check: nil
-      result: nil
-      previousStatus: #ok
+    event := MonitorEvent type: #alert monitor: nil check: nil result: nil previousStatus: #ok
     self assert: event isAlert
 
   testIsAlertFalseForRecoveredType =>
-    event := MonitorEvent
-      type: #recovered
-      monitor: nil
-      check: nil
-      result: nil
-      previousStatus: #fail
+    event := MonitorEvent type: #recovered monitor: nil check: nil result: nil previousStatus: #fail
     self deny: event isAlert
 
   testIsRecoveryForRecoveredType =>
-    event := MonitorEvent
-      type: #recovered
-      monitor: nil
-      check: nil
-      result: nil
-      previousStatus: #fail
+    event := MonitorEvent type: #recovered monitor: nil check: nil result: nil previousStatus: #fail
     self assert: event isRecovery
 
   testIsRecoveryFalseForAlertType =>
-    event := MonitorEvent
-      type: #alert
-      monitor: nil
-      check: nil
-      result: nil
-      previousStatus: #ok
+    event := MonitorEvent type: #alert monitor: nil check: nil result: nil previousStatus: #ok
     self deny: event isRecovery
 
   // --- Symbol equality ---
   testSymbolEqualityAlert =>
-    event := MonitorEvent
-      type: #alert
-      monitor: nil
-      check: nil
-      result: nil
-      previousStatus: #ok
+    event := MonitorEvent type: #alert monitor: nil check: nil result: nil previousStatus: #ok
     self assert: event type == #alert
 
   testSymbolEqualityRecovered =>
-    event := MonitorEvent
-      type: #recovered
-      monitor: nil
-      check: nil
-      result: nil
-      previousStatus: #fail
+    event := MonitorEvent type: #recovered monitor: nil check: nil result: nil previousStatus: #fail
     self assert: event type == #recovered
 
   // --- Default values ---
@@ -100,26 +60,13 @@ TestCase subclass: MonitorEventTest
 
   // --- Immutability (sealed Value) ---
   testFieldAtPutRaisesImmutableValue =>
-    event := MonitorEvent
-      type: #alert
-      monitor: nil
-      check: nil
-      result: nil
-      previousStatus: #ok
+    event := MonitorEvent type: #alert monitor: nil check: nil result: nil previousStatus: #ok
     self should: [event fieldAt: #type put: #recovered] raise: #immutable_value
 
   // --- Value equality ---
   testValueEqualitySameFields =>
-    e1 := MonitorEvent new: #{
-      #type => #alert,
-      #monitor => "m",
-      #previousStatus => #ok
-    }
-    e2 := MonitorEvent new: #{
-      #type => #alert,
-      #monitor => "m",
-      #previousStatus => #ok
-    }
+    e1 := MonitorEvent new: #{#type => #alert, #monitor => "m", #previousStatus => #ok}
+    e2 := MonitorEvent new: #{#type => #alert, #monitor => "m", #previousStatus => #ok}
     self assert: (e1 == e2)
 
   testValueInequalityDifferentFields =>

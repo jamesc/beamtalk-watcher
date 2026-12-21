@@ -30,16 +30,15 @@ TestCase subclass: WebhookReceiverTest
 
   /// Build a JSON-encoded webhook payload acceptable to `Alert fromWebhook:`.
   samplePayload -> String =>
-    Json
-      generate: #{
-        "type" => "alert",
-        "check" => "api",
-        "target" => "https://api.example.com",
-        "status" => "fail",
-        "details" => "503 Service Unavailable",
-        "previousStatus" => "ok",
-        "timestamp" => "2026-05-03T10:00:00Z"
-      }
+    Json generate: #{
+      "type" => "alert",
+      "check" => "api",
+      "target" => "https://api.example.com",
+      "status" => "fail",
+      "details" => "503 Service Unavailable",
+      "previousStatus" => "ok",
+      "timestamp" => "2026-05-03T10:00:00Z"
+    }
 
   // --- Ephemeral port wiring ---
   testPortIsAssigned => self assert: self.receiver port > 0

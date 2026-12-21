@@ -15,12 +15,11 @@ TestCase subclass: ProcessCheckTest
   field: registeredName = nil
 
   tearDown =>
-    self.registeredName isNil
-      ifFalse: [
-        // Resolve, then exit the process so the registration is released.
-        pid := (Erlang erlang) whereis: self.registeredName
-        pid == #undefined ifFalse: [(Erlang erlang) exit: pid reason: #kill]
-      ]
+    self.registeredName isNil ifFalse: [
+      // Resolve, then exit the process so the registration is released.
+      pid := (Erlang erlang) whereis: self.registeredName
+      pid == #undefined ifFalse: [(Erlang erlang) exit: pid reason: #kill]
+    ]
     self.registeredName := nil
 
   // ----- helpers -----

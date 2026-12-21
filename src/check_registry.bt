@@ -12,18 +12,16 @@
 ///
 /// ## Supervision
 ///
-/// Monitors are started as children of this registry's own
-/// `MonitorSupervisor` instance rather than via a bare `spawnWith:`, so a
-/// crashed Monitor is cleanly torn down and removable via
-/// `terminateChild:` instead of leaking a dead-but-registered process. `supervisionPolicy` on `Monitor` stays `#temporary` (the
-/// `Actor` default), so the registry — not OTP — notices a crash and
-/// respawns the check: `add:` remembers each check's config in `configs`,
-/// and `spawnMonitorFor:` re-arms `onExit:` on every spawned Monitor so a
-/// crash triggers `monitorExited:reason:`, which calls `startChild:` with
-/// that same remembered config to bring back a fresh, fully-configured
-/// Monitor under the same name (BT-3365 fixed `DynamicSupervisor`'s
-/// `startChild: args` to correctly pass per-call init args — before that
-/// fix this had to bare-spawn and `configure:` in two steps).
+/// Monitors are started as children of this registry's own `MonitorSupervisor` instance rather than
+/// via a bare `spawnWith:`, so a crashed Monitor is cleanly torn down and removable via
+/// `terminateChild:` instead of leaking a dead-but-registered process. `supervisionPolicy` on
+/// `Monitor` stays `#temporary` (the `Actor` default), so the registry — not OTP — notices a crash
+/// and respawns the check: `add:` remembers each check's config in `configs`, and
+/// `spawnMonitorFor:` re-arms `onExit:` on every spawned Monitor so a crash triggers
+/// `monitorExited:reason:`, which calls `startChild:` with that same remembered config to bring
+/// back a fresh, fully-configured Monitor under the same name (BT-3365 fixed `DynamicSupervisor`'s
+/// `startChild: args` to correctly pass per-call init args — before that fix this had to bare-spawn
+/// and `configure:` in two steps).
 ///
 /// The `status` method collects per-monitor snapshots as a List of
 /// Dictionaries, each with keys `#name`, `#status`, and `#lastResult`.
@@ -68,10 +66,7 @@ typed Actor subclass: CheckRegistry
   /// clean up the old instance after a registry crash — see
   /// `Watcher configureRegistry`); this factory is for direct/test use.
   class start: aRouter :: EventListener -> CheckRegistry =>
-    self spawnWith: #{
-      #router => aRouter,
-      #supervisor => MonitorSupervisor spawn
-    }
+    self spawnWith: #{#router => aRouter, #supervisor => MonitorSupervisor spawn}
 
   /// OTP calls this on a graceful stop (e.g. `Actor>>stop`) — tear down
   /// our Monitors the same way an explicit `shutdown` would, so a Watcher
@@ -97,15 +92,15 @@ typed Actor subclass: CheckRegistry
   /// `supervisor startChild:` fails — this is the initial, caller-visible
   /// add, so it fails fast rather than swallowing the error (contrast
   /// `monitorExited:reason:`, the crash-recovery path, which doesn't).
-  add: check :: HealthCheck name: name :: Symbol interval: secs :: Integer threshold: n :: Integer -> Monitor =>
-    self.configs := self.configs at: name put: #{
-      #check => check,
-      #interval => secs,
-      #threshold => n
-    }
-    (self.restartTimestamps includesKey: name) ifTrue: [
-      self.restartTimestamps := self.restartTimestamps removeKey: name
-    ]
+  add: check :: HealthCheck
+      name: name :: Symbol
+      interval: secs :: Integer
+      threshold: n :: Integer -> Monitor =>
+    self.configs := self.configs
+      at: name
+      put: #{#check => check, #interval => secs, #threshold => n}
+    (self.restartTimestamps includesKey: name)
+      ifTrue: [self.restartTimestamps := self.restartTimestamps removeKey: name]
     self spawnMonitorFor: name
 
   /// Start (or restart) the Monitor for `name` from its remembered config:
@@ -114,13 +109,13 @@ typed Actor subclass: CheckRegistry
   /// `monitorExited:reason:`. Raises if `startChild:` fails.
   internal spawnMonitorFor: name :: Symbol -> Monitor =>
     cfg := self.configs at: name
-    monitor := (self.supervisor
-      startChild: #{
-        #check => (cfg at: #check),
-        #interval => (cfg at: #interval),
-        #threshold => (cfg at: #threshold),
-        #listener => self.router
-      }) unwrap
+    monitor := (self.supervisor startChild: #{
+      #check => (cfg at: #check),
+      #interval => (cfg at: #interval),
+      #threshold => (cfg at: #threshold),
+      #listener => self.router
+    }
+    ) unwrap
     self.monitors := self.monitors at: name put: monitor
     monitor onExit: [:reason | self monitorExited: name reason: reason!]
     monitor start
@@ -144,24 +139,17 @@ typed Actor subclass: CheckRegistry
         [self spawnMonitorFor: name]
           on: Error
           do: [:e |
-            Logger
-              error: "CheckRegistry: Monitor for "
-                ++ name printString
-                ++ " failed to restart, dropping it: "
-                ++ e printString
+            Logger error: "CheckRegistry: Monitor for " ++ name printString
+              ++ " failed to restart, dropping it: " ++ e printString
             self.monitors := self.monitors removeKey: name
             self.configs := self.configs removeKey: name
           ]
       ]
       ifFalse: [
-        Logger
-          error: "CheckRegistry: Monitor for "
-            ++ name printString
-            ++ " crashed "
-            ++ (CheckRegistry maxRestarts) printString
-            ++ "+ times within "
-            ++ (CheckRegistry restartWindow) printString
-            ++ "s — giving up; re-add: the check to retry"
+        Logger error: "CheckRegistry: Monitor for " ++ name printString ++ " crashed "
+          ++ (CheckRegistry maxRestarts) printString ++ "+ times within "
+          ++ (CheckRegistry restartWindow) printString
+          ++ "s — giving up; re-add: the check to retry"
         self.monitors := self.monitors removeKey: name
         self.configs := self.configs removeKey: name
       ]
@@ -172,9 +160,8 @@ typed Actor subclass: CheckRegistry
   /// `restartWindow` seconds).
   internal recordRestartAttempt: name :: Symbol -> Boolean =>
     now := DateTime now
-    recent := (self.restartTimestamps at: name ifAbsent: [
-      #()
-    ]) select: [:t | (now diffSeconds: t) < CheckRegistry restartWindow]
+    recent := (self.restartTimestamps at: name ifAbsent: [#()])
+      select: [:t | (now diffSeconds: t) < CheckRegistry restartWindow]
     self.restartTimestamps := self.restartTimestamps at: name put: (recent add: now)
     recent size < CheckRegistry maxRestarts
 
@@ -184,9 +171,8 @@ typed Actor subclass: CheckRegistry
     monitor := self.monitors at: name
     self.monitors := self.monitors removeKey: name
     self.configs := self.configs removeKey: name
-    (self.restartTimestamps includesKey: name) ifTrue: [
-      self.restartTimestamps := self.restartTimestamps removeKey: name
-    ]
+    (self.restartTimestamps includesKey: name)
+      ifTrue: [self.restartTimestamps := self.restartTimestamps removeKey: name]
     monitor stopMonitoring
     (self.supervisor terminateChild: monitor) unwrap
     self
@@ -201,11 +187,10 @@ typed Actor subclass: CheckRegistry
     // `onExit:` handlers that fire as it stops each Monitor find nothing
     // to respawn.
     self.monitors := #{}
-    self.supervisor isNil
-      ifFalse: [
-        self.supervisor stop
-        self.supervisor := nil
-      ]
+    self.supervisor isNil ifFalse: [
+      self.supervisor stop
+      self.supervisor := nil
+    ]
     self.configs := #{}
     self.restartTimestamps := #{}
     self
@@ -218,15 +203,10 @@ typed Actor subclass: CheckRegistry
   ///   `#status`     — the current rolled-up status (Symbol)
   ///   `#lastResult` — the most recent CheckResult or nil
   status -> List(Dictionary) =>
-    self.monitors keys
-      collect: [:name |
-        monitor := self.monitors at: name
-        #{
-          #name => name,
-          #status => monitor status,
-          #lastResult => monitor lastResult
-        }
-      ]
+    self.monitors keys collect: [:name |
+      monitor := self.monitors at: name
+      #{#name => name, #status => monitor status, #lastResult => monitor lastResult}
+    ]
 
   /// Look up a monitor by name. Raises if `name` is not registered.
   monitor: name :: Symbol -> Monitor => self.monitors at: name
@@ -242,17 +222,10 @@ typed Actor subclass: CheckRegistry
   /// restarted within the current `restartWindow`. Powers
   /// `Watcher>>subsystemHealth`'s `#checks` entry.
   restartHealth -> List(Dictionary) =>
-    self.configs keys
-      collect: [:name |
-        alive := (self.monitors includesKey: name) and: [
-          (self.monitors at: name) isAlive
-        ]
-        #{
-          #name => name,
-          #alive => alive,
-          #restartCount => self restartCountFor: name
-        }
-      ]
+    self.configs keys collect: [:name |
+      alive := (self.monitors includesKey: name) and: [(self.monitors at: name) isAlive]
+      #{#name => name, #alive => alive, #restartCount => self restartCountFor: name}
+    ]
 
   /// Count of restarts recorded for `name` within the last `restartWindow`
   /// seconds. Recomputed on demand (not read from the raw, possibly-stale
@@ -260,7 +233,6 @@ typed Actor subclass: CheckRegistry
   /// window even between restarts.
   internal restartCountFor: name :: Symbol -> Integer =>
     now := DateTime now
-    recent := (self.restartTimestamps at: name ifAbsent: [
-      #()
-    ]) select: [:t | (now diffSeconds: t) < CheckRegistry restartWindow]
+    recent := (self.restartTimestamps at: name ifAbsent: [#()])
+      select: [:t | (now diffSeconds: t) < CheckRegistry restartWindow]
     recent size

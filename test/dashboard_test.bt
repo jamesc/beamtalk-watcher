@@ -24,23 +24,18 @@ TestCase subclass: DashboardTest
     // Seed a monitor so status/monitors pages have data
     okResult := CheckResult ok: "web" details: "HTTP 200"
     check := ScriptedHealthCheck named: "web" results: (List withAll: #(okResult))
-    self.monitor := reg
-      add: check
-      name: #web
-      interval: 9999
-      threshold: 3
+    self.monitor := reg add: check name: #web interval: 9999 threshold: 3
     // Seed an alert so alert pages have data
-    log
-      record: (Alert
-        fromWebhook: #{
-          "type" => "alert",
-          "check" => "web",
-          "target" => "http://example.com",
-          "status" => "fail",
-          "details" => "503",
-          "previousStatus" => "ok",
-          "timestamp" => "2026-05-03T10:00:00Z"
-        })
+    log record: (Alert fromWebhook: #{
+      "type" => "alert",
+      "check" => "web",
+      "target" => "http://example.com",
+      "status" => "fail",
+      "details" => "503",
+      "previousStatus" => "ok",
+      "timestamp" => "2026-05-03T10:00:00Z"
+    }
+    )
     notifRouter := NotificationRouter spawn
     self.notificationRouter := notifRouter
     // Attach the router BEFORE buildRouter:/startServer: (mirroring
@@ -50,10 +45,7 @@ TestCase subclass: DashboardTest
     // starts the server internally) would silently never take effect
     // for the silence/unsilence handlers (filed as BT-3390).
     dash := Dashboard spawn
-    dash
-      configure: 0
-      registry: reg
-      alertLog: log
+    dash configure: 0 registry: reg alertLog: log
     dash attachRouter: notifRouter
     dash startServer: dash buildRouter
     self.dashboard := dash
@@ -214,7 +206,8 @@ TestCase subclass: DashboardTest
     self assert: (parsed at: "seconds") equals: 3600
 
   testSilenceHonorsSecondsInBody =>
-    resp := (HTTPClient post: self baseUrl ++ "/api/monitors/web/silence" body: "\{""seconds"":60}") unwrap
+    resp := (HTTPClient post: self baseUrl ++ "/api/monitors/web/silence" body: "\{""seconds"":60}"
+    ) unwrap
     parsed :: Dictionary(String, Any) := resp bodyAsJson unwrap
     self assert: (parsed at: "seconds") equals: 60
 

@@ -40,27 +40,19 @@ sealed typed Value subclass: HttpHealthCheck
     self new: #{#url => aUrl, #expectedStatus => status}
 
   /// Build a check that also asserts the response body contains a substring.
-  class url: aUrl :: String expectedStatus: status :: Integer bodyContains: substring :: String | nil timeout: ms :: Integer -> HttpHealthCheck =>
-    self
-      new: #{
-        #url => aUrl,
-        #expectedStatus => status,
-        #bodyContains => substring,
-        #timeout => ms
-      }
+  class url: aUrl :: String
+      expectedStatus: status :: Integer
+      bodyContains: substring :: String | nil
+      timeout: ms :: Integer -> HttpHealthCheck =>
+    self new: #{#url => aUrl, #expectedStatus => status, #bodyContains => substring, #timeout => ms}
 
   // ===== HealthCheck protocol =====
 
   /// Run the HTTP request and return a CheckResult.
   check -> CheckResult =>
     options := #{#timeout => self.timeout}
-    result := HTTPClient
-      request: #get
-      url: self.url
-      options: options
-    result ifOk: [:resp |
-      self evaluateResponse: resp
-    ] ifError: [:err | self errorResultFor: err]
+    result := HTTPClient request: #get url: self.url options: options
+    result ifOk: [:resp | self evaluateResponse: resp] ifError: [:err | self errorResultFor: err]
 
   /// Human-readable name — "HTTP <url>".
   name -> String => "HTTP " ++ self.url
@@ -78,22 +70,16 @@ sealed typed Value subclass: HttpHealthCheck
   evaluateResponse: resp :: HTTPResponse -> CheckResult =>
     statusOk := resp status == self.expectedStatus
     // BT-4172: the response body arrives as raw bytes.
-    bodyOk := self.bodyContains isNil ifTrue: [
-      true
-    ] ifFalse: [
-      (resp body asStringUnchecked) includesSubstring: self.bodyContains
+    bodyOk := self.bodyContains isNil
+      ifTrue: [true]
+      ifFalse: [(resp body asStringUnchecked) includesSubstring: self.bodyContains]
+    statusOk ifFalse: [
+      ^CheckResult
+        fail: self name
+        details: "Expected status " ++ self.expectedStatus printString ++ ", got "
+          ++ resp status printString
     ]
-    statusOk
-      ifFalse: [
-        ^CheckResult
-          fail: self name
-          details: "Expected status "
-            ++ self.expectedStatus printString
-            ++ ", got "
-            ++ resp status printString
-      ]
-    bodyOk
-      ifFalse: [
-        ^CheckResult fail: self name details: "Body did not contain " ++ self.bodyContains printString
-      ]
+    bodyOk ifFalse: [
+      ^CheckResult fail: self name details: "Body did not contain " ++ self.bodyContains printString
+    ]
     CheckResult ok: self name details: "HTTP " ++ resp status printString

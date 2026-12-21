@@ -51,14 +51,10 @@ typed Actor subclass: NotificationRouter
     silenced
       ifTrue: [false]
       ifFalse: [
-        isDuplicate := self.recentEvents
-          anySatisfy: [:e |
-            e check name == event check name and: [
-              e type == event type and: [
-                (DateTime now diffSeconds: e timestamp) < 60
-              ]
-            ]
-          ]
+        isDuplicate := self.recentEvents anySatisfy: [:e |
+          e check name == event check name
+            and: [e type == event type and: [(DateTime now diffSeconds: e timestamp) < 60]]
+        ]
         isDuplicate
           ifTrue: [false]
           ifFalse: [
@@ -79,16 +75,14 @@ typed Actor subclass: NotificationRouter
   /// Clear an active silence early. Safe to call when `checkName` isn't
   /// currently silenced.
   unsilence: checkName :: String -> NotificationRouter =>
-    (self.silencedUntil includesKey: checkName) ifTrue: [
-      self.silencedUntil := self.silencedUntil removeKey: checkName
-    ]
+    (self.silencedUntil includesKey: checkName)
+      ifTrue: [self.silencedUntil := self.silencedUntil removeKey: checkName]
     self
 
   /// True when `checkName` is within an active silence window right now.
   isSilenced: checkName :: String -> Boolean =>
-    (self.silencedUntil includesKey: checkName) and: [
-      DateTime now < (self.silencedUntil at: checkName)
-    ]
+    (self.silencedUntil includesKey: checkName)
+      and: [DateTime now < (self.silencedUntil at: checkName)]
 
   /// Cap the recent-event ring buffer at 100 entries (newest retained).
   trimRecent: events :: List(MonitorEvent) -> List(MonitorEvent) =>

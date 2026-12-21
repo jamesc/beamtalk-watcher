@@ -44,24 +44,25 @@ typed Actor subclass: WebhookReceiver
   /// Every route is wrapped in a `RequestLogger` (shared with `Dashboard`).
   buildRouter -> HTTPRouter =>
     logging := RequestLogger new
-    HTTPRouter
-      build: [:r |
-        r
-          post: "/webhook"
-          handler: (PlugChain
-            chain: #(logging)
-            handler: [:req |
-              // Read the body here, in the connection process, and pass it
-              // in: `req body` inside `handleWebhook:body:` would run in
-              // this actor's process and answer the empty buffered body.
-              self handleWebhook: req body: req body
-            ])
-        r
-          get: "/health"
-          handler: (PlugChain chain: #(logging) handler: [:req |
-            HTTPResponse new: #{#status => 200, #body => "\{""status"":""ok""}"}
-          ])
-      ]
+    HTTPRouter build: [:r |
+      r
+        post: "/webhook"
+        handler: (PlugChain
+          chain: #(logging)
+          handler: [:req |
+            // Read the body here, in the connection process, and pass it
+            // in: `req body` inside `handleWebhook:body:` would run in
+            // this actor's process and answer the empty buffered body.
+            self handleWebhook: req body: req body
+          ]
+        )
+      r
+        get: "/health"
+        handler: (PlugChain
+          chain: #(logging)
+          handler: [:req | HTTPResponse new: #{#status => 200, #body => "\{""status"":""ok""}"}]
+        )
+    ]
 
   /// Handle one webhook POST. Parses the request body as JSON and stores
   /// the resulting `Alert` in the configured AlertLog. Returns the
@@ -83,10 +84,7 @@ typed Actor subclass: WebhookReceiver
         HTTPResponse new: #{#status => 202, #body => "\{""accepted"":true}"}
       ]
       ifError: [:err |
-        HTTPResponse new: #{
-          #status => 400,
-          #body => "\{""error"":""invalid JSON""}"
-        }
+        HTTPResponse new: #{#status => 400, #body => "\{""error"":""invalid JSON""}"}
       ]
 
   /// Start the underlying HTTPServer with the supplied router and resolve
@@ -104,11 +102,10 @@ typed Actor subclass: WebhookReceiver
   /// Stop the underlying HTTP server. Safe to call when the server has
   /// already been stopped or was never started.
   shutdown -> WebhookReceiver =>
-    (self hasField: #server)
-      ifTrue: [
-        self.server stop
-        self clearField: #server
-      ]
+    (self hasField: #server) ifTrue: [
+      self.server stop
+      self clearField: #server
+    ]
     self
 
   /// OTP calls this on a graceful stop (e.g. `Actor>>stop`) — stop our

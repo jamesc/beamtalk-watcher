@@ -24,12 +24,10 @@ typed Actor subclass: ScriptedHealthCheck
   /// is exhausted, repeats the final scripted entry.
   check -> CheckResult =>
     self.callCount := self.callCount + 1
-    self.results size == 0 ifTrue: [
-      ^CheckResult fail: self.name details: "no scripted result"
-    ]
-    self.callCount > self.results size ifTrue: [
-      self.results last
-    ] ifFalse: [self.results at: self.callCount]
+    self.results size == 0 ifTrue: [^CheckResult fail: self.name details: "no scripted result"]
+    self.callCount > self.results size
+      ifTrue: [self.results last]
+      ifFalse: [self.results at: self.callCount]
 
   /// HealthCheck protocol — name accessor.
   name -> String => self.name
