@@ -109,7 +109,7 @@ TestCase subclass: WebhookChannelTest
     event := MonitorEvent type: #alert monitor: nil check: check result: result previousStatus: #ok
     channel := WebhookChannel url: "http://example.com/hook"
     payload := channel buildPayload: event
-    parsed :: Dictionary(String, Any) := (Json parse: payload) unwrap
+    parsed :: Dictionary(String, Dynamic) := (Json parse: payload) unwrap
     self assert: (parsed at: "type") equals: "#alert"
     self assert: (parsed at: "check") equals: "HTTP http://localhost:3000/health"
     self assert: (parsed at: "target") equals: "http://localhost:3000/health"
@@ -130,7 +130,7 @@ TestCase subclass: WebhookChannelTest
       previousStatus: #fail
     channel := WebhookChannel url: "http://example.com/hook"
     payload := channel buildPayload: event
-    parsed :: Dictionary(String, Any) := (Json parse: payload) unwrap
+    parsed :: Dictionary(String, Dynamic) := (Json parse: payload) unwrap
     self assert: (parsed includesKey: "type")
     self assert: (parsed includesKey: "check")
     self assert: (parsed includesKey: "target")
