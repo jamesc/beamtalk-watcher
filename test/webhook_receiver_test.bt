@@ -53,7 +53,7 @@ TestCase subclass: WebhookReceiverTest
   testValidWebhookBodyAcceptedFlag =>
     url := self baseUrl ++ "/webhook"
     resp := (HTTPClient post: url body: self samplePayload) unwrap
-    parsed :: Dictionary(String, Any) := (resp bodyAsJson) unwrap
+    parsed :: Dictionary(String, Dynamic) := (resp bodyAsJson) unwrap
     self assert: (parsed at: "accepted")
 
   testValidWebhookRecordsAlertInLog =>
@@ -75,7 +75,7 @@ TestCase subclass: WebhookReceiverTest
   testInvalidJsonErrorBody =>
     url := self baseUrl ++ "/webhook"
     resp := (HTTPClient post: url body: "\{ broken") unwrap
-    parsed :: Dictionary(String, Any) := (resp bodyAsJson) unwrap
+    parsed :: Dictionary(String, Dynamic) := (resp bodyAsJson) unwrap
     self assert: (parsed at: "error") equals: "invalid JSON"
 
   testInvalidJsonLeavesAlertLogUnchanged =>
@@ -92,5 +92,5 @@ TestCase subclass: WebhookReceiverTest
   testHealthBodyShape =>
     url := self baseUrl ++ "/health"
     resp := (HTTPClient get: url) unwrap
-    parsed :: Dictionary(String, Any) := (resp bodyAsJson) unwrap
+    parsed :: Dictionary(String, Dynamic) := (resp bodyAsJson) unwrap
     self assert: (parsed at: "status") equals: "ok"
