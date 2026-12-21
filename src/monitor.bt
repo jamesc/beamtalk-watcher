@@ -51,13 +51,11 @@ typed Actor subclass: Monitor
   /// `start` to kick off the periodic timer. Production code goes through
   /// `CheckRegistry`/`MonitorSupervisor` instead so a crash gets noticed
   /// and the check restarted; this factory is for direct/test use.
-  class check: aCheck :: HealthCheck interval: secs :: Integer threshold: n :: Integer listener: anActor :: EventListener -> Monitor =>
-    self spawnWith: #{
-      #check => aCheck,
-      #interval => secs,
-      #threshold => n,
-      #listener => anActor
-    }
+  class check: aCheck :: HealthCheck
+      interval: secs :: Integer
+      threshold: n :: Integer
+      listener: anActor :: EventListener -> Monitor =>
+    self spawnWith: #{#check => aCheck, #interval => secs, #threshold => n, #listener => anActor}
 
   // ===== Supervision =====
 
@@ -87,11 +85,10 @@ typed Actor subclass: Monitor
   /// Idempotent: calling `start` while a timer is already scheduled is a
   /// no-op (the second call would otherwise leak the first timer).
   start -> Monitor =>
-    self.timer == nil
-      ifTrue: [
-        self runCheck
-        self.timer := Timer every: self.interval * 1000 do: [self runCheck!]
-      ]
+    self.timer == nil ifTrue: [
+      self runCheck
+      self.timer := Timer every: self.interval * 1000 do: [self runCheck!]
+    ]
     self
 
   /// Cancel the recurring timer (if any). Safe to call when no timer
@@ -100,11 +97,10 @@ typed Actor subclass: Monitor
   /// Named `stopMonitoring` rather than `stop` because `stop` is sealed
   /// on `Actor` (used by the supervisor lifecycle).
   stopMonitoring -> Monitor =>
-    self.timer == nil
-      ifFalse: [
-        self.timer cancel
-        self.timer := nil
-      ]
+    self.timer == nil ifFalse: [
+      self.timer cancel
+      self.timer := nil
+    ]
     self
 
   // ===== Check loop =====
@@ -133,25 +129,19 @@ typed Actor subclass: Monitor
       ifTrue: [
         self.consecutiveFailures := 0
         self.consecutiveRecoveries := self.consecutiveRecoveries + 1
-        (self.currentStatus == #fail and: [
-          self.consecutiveRecoveries >= self.threshold
-        ])
-          ifTrue: [
-            self.currentStatus := #ok
-            self.consecutiveRecoveries := 0
-            self notify: #recovered from: previousStatus
-          ]
+        (self.currentStatus == #fail and: [self.consecutiveRecoveries >= self.threshold]) ifTrue: [
+          self.currentStatus := #ok
+          self.consecutiveRecoveries := 0
+          self notify: #recovered from: previousStatus
+        ]
       ]
       ifFalse: [
         self.consecutiveRecoveries := 0
         self.consecutiveFailures := self.consecutiveFailures + 1
-        (self.currentStatus /= #fail and: [
-          self.consecutiveFailures >= self.threshold
-        ])
-          ifTrue: [
-            self.currentStatus := #fail
-            self notify: #alert from: previousStatus
-          ]
+        (self.currentStatus /= #fail and: [self.consecutiveFailures >= self.threshold]) ifTrue: [
+          self.currentStatus := #fail
+          self notify: #alert from: previousStatus
+        ]
       ]
     self.currentStatus
 
@@ -175,9 +165,7 @@ typed Actor subclass: Monitor
   /// retained). Mirrors the bounded-buffer trim used elsewhere
   /// (NotificationRouter.recentEvents, AlertLog.alerts).
   trimHistory: results :: List(CheckResult) -> List(CheckResult) =>
-    results size > 50 ifTrue: [
-      results drop: results size - 50
-    ] ifFalse: [results]
+    results size > 50 ifTrue: [results drop: results size - 50] ifFalse: [results]
 
   // ===== Query interface =====
 

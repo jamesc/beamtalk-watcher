@@ -41,9 +41,9 @@ TestCase subclass: HttpHealthCheckTest
 
   // ----- 200 OK happy path -----
   test200OkProducesOkResult =>
-    self.srv := HTTPServer start: 0 handler: [:req |
-      HTTPResponse new: #{#status => 200, #body => "ok"}
-    ]
+    self.srv := HTTPServer
+      start: 0
+      handler: [:req | HTTPResponse new: #{#status => 200, #body => "ok"}]
     check := HttpHealthCheck url: (self urlFor: "/health")
     result := check check
     self assert: result isOk
@@ -51,9 +51,9 @@ TestCase subclass: HttpHealthCheckTest
 
   // ----- 500 → fail with status mismatch -----
   test500ProducesFailResult =>
-    self.srv := HTTPServer start: 0 handler: [:req |
-      HTTPResponse new: #{#status => 500, #body => "boom"}
-    ]
+    self.srv := HTTPServer
+      start: 0
+      handler: [:req | HTTPResponse new: #{#status => 500, #body => "boom"}]
     check := HttpHealthCheck url: (self urlFor: "/oops")
     result := check check
     self assert: result isFail
@@ -62,18 +62,18 @@ TestCase subclass: HttpHealthCheckTest
 
   // ----- explicit non-default expected status (e.g. 204 No Content) -----
   testCustomExpectedStatusMatches =>
-    self.srv := HTTPServer start: 0 handler: [:req |
-      HTTPResponse new: #{#status => 204, #body => ""}
-    ]
+    self.srv := HTTPServer
+      start: 0
+      handler: [:req | HTTPResponse new: #{#status => 204, #body => ""}]
     check := HttpHealthCheck url: (self urlFor: "/no-content") expectedStatus: 204
     result := check check
     self assert: result isOk
 
   // ----- body contains: match -----
   testBodyContainsMatch =>
-    self.srv := HTTPServer start: 0 handler: [:req |
-      HTTPResponse new: #{#status => 200, #body => "\{""status"":""ok""}"}
-    ]
+    self.srv := HTTPServer
+      start: 0
+      handler: [:req | HTTPResponse new: #{#status => 200, #body => "\{""status"":""ok""}"}]
     check := HttpHealthCheck
       url: (self urlFor: "/api")
       expectedStatus: 200
@@ -86,12 +86,7 @@ TestCase subclass: HttpHealthCheckTest
   testBodyContainsMiss =>
     self.srv := HTTPServer
       start: 0
-      handler: [:req |
-        HTTPResponse new: #{
-          #status => 200,
-          #body => "\{""status"":""degraded""}"
-        }
-      ]
+      handler: [:req | HTTPResponse new: #{#status => 200, #body => "\{""status"":""degraded""}"}]
     check := HttpHealthCheck
       url: (self urlFor: "/api")
       expectedStatus: 200
@@ -104,15 +99,8 @@ TestCase subclass: HttpHealthCheckTest
   // BT-4172: the response body arrives as raw bytes; the substring
   // match converts it so bodyContains works across the BT-4170 flip.
   testBodyContainsMatchesBinaryBody =>
-    check := HttpHealthCheck
-      url: "http://x"
-      expectedStatus: 200
-      bodyContains: "ok"
-      timeout: 1000
-    resp := HTTPResponse new: #{
-      #status => 200,
-      #body => Binary fromBytes: #(111, 107)
-    }
+    check := HttpHealthCheck url: "http://x" expectedStatus: 200 bodyContains: "ok" timeout: 1000
+    resp := HTTPResponse new: #{#status => 200, #body => Binary fromBytes: #(111, 107)}
     result := check evaluateResponse: resp
     self assert: result isOk
 

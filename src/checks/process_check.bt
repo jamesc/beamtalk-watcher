@@ -37,20 +37,16 @@ sealed typed Value subclass: ProcessCheck
 
   /// Look up the registered name and return a CheckResult.
   check -> CheckResult =>
-    self.processName isNil ifTrue: [
-      ^CheckResult fail: self name details: "Process name not set"
-    ]
+    self.processName isNil ifTrue: [^CheckResult fail: self name details: "Process name not set"]
     atomName := self.processName match: [
       s :: String -> s asAtom;
       other -> other
     ]
     pid := self whereisPid: atomName
-    pid == #undefined ifTrue: [
-      ^CheckResult fail: self name details: "Process not registered"
-    ]
-    (self isAlive: pid) ifTrue: [
-      CheckResult ok: self name details: "Process alive"
-    ] ifFalse: [CheckResult fail: self name details: "Process not alive"]
+    pid == #undefined ifTrue: [^CheckResult fail: self name details: "Process not registered"]
+    (self isAlive: pid)
+      ifTrue: [CheckResult ok: self name details: "Process alive"]
+      ifFalse: [CheckResult fail: self name details: "Process not alive"]
 
   /// Human-readable name — "Process <name>".
   name -> String => "Process " ++ self.processName printString

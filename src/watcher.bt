@@ -125,12 +125,7 @@ typed Actor subclass: Watcher
 
   /// Default configuration. Override via `startWith:`.
   class defaultConfig -> Dictionary =>
-    #{
-      #dashboardPort => 8080,
-      #receiverPort => 8081,
-      #webhookUrl => nil,
-      #checks => #()
-    }
+    #{#dashboardPort => 8080, #receiverPort => 8081, #webhookUrl => nil, #checks => #()}
 
   // ===== Composition =====
 
@@ -149,9 +144,7 @@ typed Actor subclass: Watcher
   /// Safe to call again after a crash — see `childExited:reason:`.
   internal configureAlertLog -> Watcher =>
     self.alertLog := AlertLog spawn
-    self.alertLog onExit: [:reason |
-      self childExited: #alertLog reason: reason!
-    ]
+    self.alertLog onExit: [:reason | self childExited: #alertLog reason: reason!]
     self
 
   /// (Re)spawn and configure the NotificationRouter: re-adds the
@@ -159,9 +152,7 @@ typed Actor subclass: Watcher
   internal configureRouter -> Watcher =>
     self.router := NotificationRouter spawn
     webhookUrl := self.config at: #webhookUrl ifAbsent: [nil]
-    webhookUrl isNil ifFalse: [
-      self.router addChannel: (WebhookChannel url: webhookUrl)
-    ]
+    webhookUrl isNil ifFalse: [self.router addChannel: (WebhookChannel url: webhookUrl)]
     self.router onExit: [:reason | self childExited: #router reason: reason!]
     self
 
@@ -171,20 +162,17 @@ typed Actor subclass: Watcher
   /// `MonitorSupervisor` of its own, replays the configured checks, and
   /// arms crash detection.
   internal configureRegistry -> Watcher =>
-    (self hasField: #monitorSupervisor)
-      ifTrue: [
-        // A registry that crashed with an error ran `terminate:` and
-        // already stopped it; a killed one did not.
-        [self.monitorSupervisor stop] on: Error do: [:e | nil]
-      ]
+    (self hasField: #monitorSupervisor) ifTrue: [
+      // A registry that crashed with an error ran `terminate:` and
+      // already stopped it; a killed one did not.
+      [self.monitorSupervisor stop] on: Error do: [:e | nil]
+    ]
     self.registry := CheckRegistry spawn
     self.monitorSupervisor := MonitorSupervisor spawn
     self.registry configure: self.router supervisor: self.monitorSupervisor
     checks :: List(Dictionary) := self.config at: #checks ifAbsent: [#()]
     checks do: [:checkConfig | self addCheckFromConfig: checkConfig]
-    self.registry onExit: [:reason |
-      self childExited: #registry reason: reason!
-    ]
+    self.registry onExit: [:reason | self childExited: #registry reason: reason!]
     self
 
   /// (Re)spawn and configure the WebhookReceiver: sets its port/AlertLog,
@@ -194,9 +182,7 @@ typed Actor subclass: Watcher
     receiverPort :: Integer := self.config at: #receiverPort ifAbsent: [8081]
     self.receiver configure: receiverPort alertLog: self.alertLog
     self.receiver startServer: self.receiver buildRouter
-    self.receiver onExit: [:reason |
-      self childExited: #receiver reason: reason!
-    ]
+    self.receiver onExit: [:reason | self childExited: #receiver reason: reason!]
     self
 
   /// (Re)spawn and configure the Dashboard: sets its port/registry/
@@ -204,16 +190,11 @@ typed Actor subclass: Watcher
   internal configureDashboard -> Watcher =>
     self.dashboard := Dashboard spawn
     dashPort :: Integer := self.config at: #dashboardPort ifAbsent: [8080]
-    self.dashboard
-      configure: dashPort
-      registry: self.registry
-      alertLog: self.alertLog
+    self.dashboard configure: dashPort registry: self.registry alertLog: self.alertLog
     self.dashboard attachHealthReporter: self
     self.dashboard attachRouter: self.router
     self.dashboard startServer: self.dashboard buildRouter
-    self.dashboard onExit: [:reason |
-      self childExited: #dashboard reason: reason!
-    ]
+    self.dashboard onExit: [:reason | self childExited: #dashboard reason: reason!]
     self
 
   /// Called (async, from an `onExit:` watcher process) when one of our
@@ -234,18 +215,14 @@ typed Actor subclass: Watcher
         [self respawn: which]
           on: Error
           do: [:e |
-            Logger error: "Watcher: " ++ which printString ++ " failed to restart: " ++ e printString
+            Logger error: "Watcher: " ++ which printString ++ " failed to restart: "
+              ++ e printString
           ]
       ]
       ifFalse: [
-        Logger
-          error: "Watcher: "
-            ++ which printString
-            ++ " crashed "
-            ++ (Watcher maxRestarts) printString
-            ++ "+ times within "
-            ++ (Watcher restartWindow) printString
-            ++ "s — giving up on it"
+        Logger error: "Watcher: " ++ which printString ++ " crashed "
+          ++ (Watcher maxRestarts) printString ++ "+ times within "
+          ++ (Watcher restartWindow) printString ++ "s — giving up on it"
       ]
     self
 
@@ -263,9 +240,8 @@ typed Actor subclass: Watcher
   /// `restartWindow` seconds).
   internal recordRestartAttempt: which :: Symbol -> Boolean =>
     now := DateTime now
-    recent := (self.restartTimestamps at: which ifAbsent: [
-      #()
-    ]) select: [:t | (now diffSeconds: t) < Watcher restartWindow]
+    recent := (self.restartTimestamps at: which ifAbsent: [#()])
+      select: [:t | (now diffSeconds: t) < Watcher restartWindow]
     self.restartTimestamps := self.restartTimestamps at: which put: (recent add: now)
     recent size < Watcher maxRestarts
 
@@ -290,22 +266,18 @@ typed Actor subclass: Watcher
       ifTrue: [HttpHealthCheck url: (checkConfig at: #url)]
       ifFalse: [
         type == #tcp
-          ifTrue: [
-            TcpPortCheck host: (checkConfig at: #host) port: (checkConfig at: #port)
-          ]
+          ifTrue: [TcpPortCheck host: (checkConfig at: #host) port: (checkConfig at: #port)]
           ifFalse: [
             type == #process
               ifTrue: [ProcessCheck name: (checkConfig at: #process)]
               ifFalse: [
                 type == #tls
                   ifTrue: [
-                    TlsCertCheck host: (checkConfig at: #host) port: (checkConfig at: #port ifAbsent: [
-                      443
-                    ])
+                    TlsCertCheck
+                      host: (checkConfig at: #host)
+                      port: (checkConfig at: #port ifAbsent: [443])
                   ]
-                  ifFalse: [
-                    ^Error signal: "Unknown check type: " ++ type printString
-                  ]
+                  ifFalse: [^Error signal: "Unknown check type: " ++ type printString]
               ]
           ]
       ]
@@ -364,9 +336,10 @@ typed Actor subclass: Watcher
   subsystemHealth -> Dictionary =>
     #{
       #subsystems => self subsystemHealthList,
-      #checks => ((self hasField: #registry) ifTrue: [
-        self.registry restartHealth
-      ] ifFalse: [List withAll: #()])
+      #checks => ((self hasField: #registry)
+        ifTrue: [self.registry restartHealth]
+        ifFalse: [List withAll: #()]
+      )
     }
 
   /// Health entries for the 5 fixed sub-actor roles, in `bringUp:` order.
@@ -374,9 +347,8 @@ typed Actor subclass: Watcher
   /// preserves species, and `Json generate:` (via `Dashboard>>apiHealth:`)
   /// only accepts `List`, not `Array`.
   internal subsystemHealthList -> List(Dictionary) =>
-    (List withAll: #(#alertLog, #router, #registry, #receiver, #dashboard)) collect: [:role |
-      self healthFor: role
-    ]
+    (List withAll: #(#alertLog, #router, #registry, #receiver, #dashboard))
+      collect: [:role | self healthFor: role]
 
   /// Alive/restart-count snapshot for a single sub-actor role.
   internal healthFor: role :: Symbol -> Dictionary =>
@@ -402,9 +374,8 @@ typed Actor subclass: Watcher
   /// seconds. Recomputed on demand, mirroring `CheckRegistry>>restartCountFor:`.
   internal restartCountFor: role :: Symbol -> Integer =>
     now := DateTime now
-    recent := (self.restartTimestamps at: role ifAbsent: [
-      #()
-    ]) select: [:t | (now diffSeconds: t) < Watcher restartWindow]
+    recent := (self.restartTimestamps at: role ifAbsent: [#()])
+      select: [:t | (now diffSeconds: t) < Watcher restartWindow]
     recent size
 
   // ===== Lifecycle =====
@@ -422,21 +393,18 @@ typed Actor subclass: Watcher
   shutdown -> Watcher =>
     self.shuttingDown ifTrue: [^self]
     self.shuttingDown := true
-    (self hasField: #dashboard)
-      ifTrue: [
-        self.dashboard shutdown
-        self.dashboard stop
-      ]
-    (self hasField: #receiver)
-      ifTrue: [
-        self.receiver shutdown
-        self.receiver stop
-      ]
-    (self hasField: #registry)
-      ifTrue: [
-        self.registry shutdown
-        self.registry stop
-      ]
+    (self hasField: #dashboard) ifTrue: [
+      self.dashboard shutdown
+      self.dashboard stop
+    ]
+    (self hasField: #receiver) ifTrue: [
+      self.receiver shutdown
+      self.receiver stop
+    ]
+    (self hasField: #registry) ifTrue: [
+      self.registry shutdown
+      self.registry stop
+    ]
     (self hasField: #router) ifTrue: [self.router stop]
     (self hasField: #alertLog) ifTrue: [self.alertLog stop]
     self

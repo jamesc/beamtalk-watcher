@@ -35,18 +35,18 @@ typed Actor subclass: Dashboard
   /// through `configure:registry:alertLog:` on a bare spawn instead (so it
   /// can rewire the same instance after a crash — see `Watcher
   /// configureDashboard`); this factory is for direct/test use.
-  class start: aPort :: Integer registry: reg :: CheckRegistry alertLog: log :: AlertLog -> Dashboard =>
-    dash := self spawnWith: #{
-      #port => aPort,
-      #registry => reg,
-      #alertLog => log
-    }
+  class start: aPort :: Integer
+      registry: reg :: CheckRegistry
+      alertLog: log :: AlertLog -> Dashboard =>
+    dash := self spawnWith: #{#port => aPort, #registry => reg, #alertLog => log}
     dash startServer: dash buildRouter
     dash
 
   /// Fill in a bare (freshly `spawn`ed) Dashboard's config. Call once,
   /// before `startServer:`. See `Watcher configureDashboard`.
-  configure: aPort :: Integer registry: reg :: CheckRegistry alertLog: log :: AlertLog -> Dashboard =>
+  configure: aPort :: Integer
+      registry: reg :: CheckRegistry
+      alertLog: log :: AlertLog -> Dashboard =>
     self.port := aPort
     self.registry := reg
     self.alertLog := log
@@ -80,173 +80,144 @@ typed Actor subclass: Dashboard
   buildRouter -> HTTPRouter =>
     logging := RequestLogger new
     monitorExists := MonitorExistsPlug registry: self.registry
-    HTTPRouter
-      build: [:r |
-        r get: "/" handler: (PlugChain chain: #(logging) handler: [:req |
-          self renderIndex: req
-        ]);
-          get: "/monitors" handler: (PlugChain chain: #(logging) handler: [:req |
-            self renderMonitors: req
-          ]);
-          get: "/alerts" handler: (PlugChain chain: #(logging) handler: [:req |
-            self renderAlerts: req
-          ]);
-          get: "/api/status" handler: (PlugChain chain: #(logging) handler: [:req |
-            self apiStatus: req
-          ]);
-          get: "/api/health" handler: (PlugChain chain: #(logging) handler: [:req |
-            self apiHealth: req
-          ]);
-          get: "/api/alerts" handler: (PlugChain chain: #(logging) handler: [:req |
-            self apiAlerts: req
-          ]);
-          get: "/api/monitors/:name" handler: (PlugChain chain: #(logging, monitorExists) handler: [:req |
-            self apiMonitor: req
-          ]);
-          post: "/api/monitors/:name/silence" handler: (PlugChain
-            chain: #(logging, monitorExists)
-            handler: [:req |
-              // Read the body here, in the connection process, and pass
-              // it in: `req body` inside `silenceMonitor:body:` would run
-              // in this actor's process and answer the empty buffered body.
-              self silenceMonitor: req body: req body
-            ]);
-          post: "/api/monitors/:name/unsilence" handler: (PlugChain chain: #(logging, monitorExists) handler: [:req |
-            self unsilenceMonitor: req
-          ]);
-          get: "/static/*path" handler: (PlugChain chain: #(logging) handler: [:req |
-            self serveStatic: req
-          ])
-      ]
+    HTTPRouter build: [:r |
+      r get: "/" handler: (PlugChain chain: #(logging) handler: [:req | self renderIndex: req]);
+        get: "/monitors" handler: (PlugChain
+          chain: #(logging)
+          handler: [:req | self renderMonitors: req]
+        );
+        get: "/alerts" handler: (PlugChain
+          chain: #(logging)
+          handler: [:req | self renderAlerts: req]
+        );
+        get: "/api/status" handler: (PlugChain
+          chain: #(logging)
+          handler: [:req | self apiStatus: req]
+        );
+        get: "/api/health" handler: (PlugChain
+          chain: #(logging)
+          handler: [:req | self apiHealth: req]
+        );
+        get: "/api/alerts" handler: (PlugChain
+          chain: #(logging)
+          handler: [:req | self apiAlerts: req]
+        );
+        get: "/api/monitors/:name" handler: (PlugChain
+          chain: #(logging, monitorExists)
+          handler: [:req | self apiMonitor: req]
+        );
+        post: "/api/monitors/:name/silence" handler: (PlugChain
+          chain: #(logging, monitorExists)
+          handler: [:req |
+            // Read the body here, in the connection process, and pass
+            // it in: `req body` inside `silenceMonitor:body:` would run
+            // in this actor's process and answer the empty buffered body.
+            self silenceMonitor: req body: req body
+          ]
+        );
+        post: "/api/monitors/:name/unsilence" handler: (PlugChain
+          chain: #(logging, monitorExists)
+          handler: [:req | self unsilenceMonitor: req]
+        );
+        get: "/static/*path" handler: (PlugChain
+          chain: #(logging)
+          handler: [:req | self serveStatic: req]
+        )
+    ]
 
   // ===== HTML page handlers =====
 
   /// GET / — Overview page showing all monitors with current status.
   renderIndex: _req :: HTTPRequest -> HTTPResponse =>
     statuses := self.registry status
-    rows := statuses
-      collect: [:s |
-        status := s at: #status
-        color := status == #ok ifTrue: [
-          "green"
-        ] ifFalse: [status == #fail ifTrue: ["red"] ifFalse: ["grey"]]
-        "<tr class="""
-          ++ color
-          ++ """>"
-          ++ "<td>"
-          ++ (s at: #name) displayString
-          ++ "</td>"
-          ++ "<td>"
-          ++ status displayString
-          ++ "</td>"
-          ++ "</tr>"
-      ]
+    rows := statuses collect: [:s |
+      status := s at: #status
+      color := status == #ok
+        ifTrue: ["green"]
+        ifFalse: [status == #fail ifTrue: ["red"] ifFalse: ["grey"]]
+      "<tr class=""" ++ color ++ """>" ++ "<td>" ++ (s at: #name) displayString ++ "</td>" ++ "<td>"
+        ++ status displayString ++ "</td>" ++ "</tr>"
+    ]
     body := self
       layout: "Watcher"
       content: ("<h1>Beamtalk Watcher</h1>"
         ++ "<table><thead><tr><th>Monitor</th><th>Status</th></tr></thead><tbody>"
-        ++ (rows join: "")
-        ++ "</tbody></table>")
-    HTTPResponse
-      new: #{
-        #status => 200,
-        #headers => #(#("content-type", "text/html; charset=utf-8")),
-        #body => body
-      }
+        ++ (rows join: "") ++ "</tbody></table>"
+      )
+    HTTPResponse new: #{
+      #status => 200,
+      #headers => #(#("content-type", "text/html; charset=utf-8")),
+      #body => body
+    }
 
   /// GET /monitors — Detailed monitor listing page.
   renderMonitors: _req :: HTTPRequest -> HTTPResponse =>
     statuses := self.registry status
-    rows := statuses
-      collect: [:s |
-        status := s at: #status
-        color := status == #ok ifTrue: [
-          "green"
-        ] ifFalse: [status == #fail ifTrue: ["red"] ifFalse: ["grey"]]
-        lastResult := s at: #lastResult
-        details := lastResult match: [
-          nil -> "";
-          r :: CheckResult -> r details
-        ]
-        "<tr class="""
-          ++ color
-          ++ """>"
-          ++ "<td>"
-          ++ (s at: #name) displayString
-          ++ "</td>"
-          ++ "<td>"
-          ++ status displayString
-          ++ "</td>"
-          ++ "<td>"
-          ++ details
-          ++ "</td>"
-          ++ "</tr>"
+    rows := statuses collect: [:s |
+      status := s at: #status
+      color := status == #ok
+        ifTrue: ["green"]
+        ifFalse: [status == #fail ifTrue: ["red"] ifFalse: ["grey"]]
+      lastResult := s at: #lastResult
+      details := lastResult match: [
+        nil -> "";
+        r :: CheckResult -> r details
       ]
+      "<tr class=""" ++ color ++ """>" ++ "<td>" ++ (s at: #name) displayString ++ "</td>" ++ "<td>"
+        ++ status displayString ++ "</td>" ++ "<td>" ++ details ++ "</td>" ++ "</tr>"
+    ]
     body := self
       layout: "Monitors"
       content: ("<h1>Monitors</h1>"
         ++ "<table><thead><tr><th>Name</th><th>Status</th><th>Details</th></tr></thead><tbody>"
-        ++ (rows join: "")
-        ++ "</tbody></table>")
-    HTTPResponse
-      new: #{
-        #status => 200,
-        #headers => #(#("content-type", "text/html; charset=utf-8")),
-        #body => body
-      }
+        ++ (rows join: "") ++ "</tbody></table>"
+      )
+    HTTPResponse new: #{
+      #status => 200,
+      #headers => #(#("content-type", "text/html; charset=utf-8")),
+      #body => body
+    }
 
   /// GET /alerts — Alert log page, newest first.
   renderAlerts: _req :: HTTPRequest -> HTTPResponse =>
     alerts := self.alertLog recent: 100
-    rows := alerts
-      collect: [:a |
-        "<div class=""alert-item"">"
-          ++ "<span class=""timestamp"">"
-          ++ (a timestamp match: [
-            nil -> "";
-            t -> t printString
-          ])
-          ++ "</span>"
-          ++ "<strong>"
-          ++ a checkName
-          ++ "</strong> "
-          ++ a status
-          ++ " — "
-          ++ a details
-          ++ "</div>"
-      ]
+    rows := alerts collect: [:a |
+      "<div class=""alert-item"">" ++ "<span class=""timestamp"">" ++ (a timestamp match: [
+          nil -> "";
+          t -> t printString
+        ]
+        ) ++ "</span>" ++ "<strong>" ++ a checkName ++ "</strong> " ++ a status ++ " — "
+        ++ a details ++ "</div>"
+    ]
     body := self layout: "Alerts" content: ("<h1>Alert Log</h1>" ++ (rows join: ""))
-    HTTPResponse
-      new: #{
-        #status => 200,
-        #headers => #(#("content-type", "text/html; charset=utf-8")),
-        #body => body
-      }
+    HTTPResponse new: #{
+      #status => 200,
+      #headers => #(#("content-type", "text/html; charset=utf-8")),
+      #body => body
+    }
 
   // ===== JSON API handlers =====
 
   /// GET /api/status — JSON status of all monitors.
   apiStatus: _req :: HTTPRequest -> HTTPResponse =>
     statuses := self.registry status
-    entries := statuses
-      collect: [:s |
-        lastResult := s at: #lastResult
-        details := lastResult match: [
-          nil -> "";
-          r :: CheckResult -> r details
-        ]
-        #{
-          "name" => (s at: #name) displayString,
-          "status" => (s at: #status) displayString,
-          "details" => details
-        }
+    entries := statuses collect: [:s |
+      lastResult := s at: #lastResult
+      details := lastResult match: [
+        nil -> "";
+        r :: CheckResult -> r details
       ]
-    HTTPResponse
-      new: #{
-        #status => 200,
-        #headers => #(#("content-type", "application/json")),
-        #body => Json generate: entries
+      #{
+        "name" => (s at: #name) displayString,
+        "status" => (s at: #status) displayString,
+        "details" => details
       }
+    ]
+    HTTPResponse new: #{
+      #status => 200,
+      #headers => #(#("content-type", "application/json")),
+      #body => Json generate: entries
+    }
 
   /// GET /api/health — JSON snapshot of the owning Watcher's supervised
   /// sub-actors and CheckRegistry's tracked checks: whether each is alive
@@ -262,18 +233,15 @@ typed Actor subclass: Dashboard
         // map: written inline as a map-literal value inside a branch, the
         // result degrades from `List` to `Tuple`, which `Json generate:`
         // rejects (BT-3949).
-        subsystems := (health at: #subsystems) collect: [:s |
-          self healthEntryJson: s
-        ]
+        subsystems := (health at: #subsystems) collect: [:s | self healthEntryJson: s]
         checks := (health at: #checks) collect: [:c | self healthEntryJson: c]
         #{"available" => true, "subsystems" => subsystems, "checks" => checks}
       ]
-    HTTPResponse
-      new: #{
-        #status => 200,
-        #headers => #(#("content-type", "application/json")),
-        #body => Json generate: data
-      }
+    HTTPResponse new: #{
+      #status => 200,
+      #headers => #(#("content-type", "application/json")),
+      #body => Json generate: data
+    }
 
   /// JSON-shape a single subsystem/check health entry (`#name`/`#alive`/
   /// `#restartCount`) for `apiHealth:`.
@@ -287,26 +255,25 @@ typed Actor subclass: Dashboard
   /// GET /api/alerts — JSON alert list.
   apiAlerts: _req :: HTTPRequest -> HTTPResponse =>
     alerts := self.alertLog recent: 100
-    entries := alerts
-      collect: [:a |
-        #{
-          "checkName" => a checkName,
-          "type" => a type,
-          "status" => a status,
-          "details" => a details,
-          "target" => a target,
-          "timestamp" => (a timestamp match: [
-            nil -> nil;
-            t -> t printString
-          ])
-        }
-      ]
-    HTTPResponse
-      new: #{
-        #status => 200,
-        #headers => #(#("content-type", "application/json")),
-        #body => Json generate: entries
+    entries := alerts collect: [:a |
+      #{
+        "checkName" => a checkName,
+        "type" => a type,
+        "status" => a status,
+        "details" => a details,
+        "target" => a target,
+        "timestamp" => (a timestamp match: [
+          nil -> nil;
+          t -> t printString
+        ]
+        )
       }
+    ]
+    HTTPResponse new: #{
+      #status => 200,
+      #headers => #(#("content-type", "application/json")),
+      #body => Json generate: entries
+    }
 
   /// GET /api/monitors/:name — JSON detail for a single monitor.
   /// `MonitorExistsPlug` (see `buildRouter`) guarantees `:name` is
@@ -321,17 +288,12 @@ typed Actor subclass: Dashboard
       nil -> "";
       r :: CheckResult -> r details
     ]
-    data := #{
-      "name" => name,
-      "status" => status displayString,
-      "details" => details
+    data := #{"name" => name, "status" => status displayString, "details" => details}
+    HTTPResponse new: #{
+      #status => 200,
+      #headers => #(#("content-type", "application/json")),
+      #body => Json generate: data
     }
-    HTTPResponse
-      new: #{
-        #status => 200,
-        #headers => #(#("content-type", "application/json")),
-        #body => Json generate: data
-      }
 
   /// POST /api/monitors/:name/silence — suppress outbound alert delivery
   /// for `:name` for `{"seconds": N}` seconds (body optional, default
@@ -344,12 +306,11 @@ typed Actor subclass: Dashboard
     monitor := self.registry monitor: nameSymbol
     seconds := self silenceSecondsFrom: rawBody
     self.router silence: monitor checkName for: seconds
-    HTTPResponse
-      new: #{
-        #status => 200,
-        #headers => #(#("content-type", "application/json")),
-        #body => Json generate: #{"silenced" => true, "seconds" => seconds}
-      }
+    HTTPResponse new: #{
+      #status => 200,
+      #headers => #(#("content-type", "application/json")),
+      #body => Json generate: #{"silenced" => true, "seconds" => seconds}
+    }
 
   /// POST /api/monitors/:name/unsilence — clear an active silence early
   /// for `:name`. Safe to call when `:name` isn't currently silenced.
@@ -360,12 +321,11 @@ typed Actor subclass: Dashboard
     nameSymbol := name asAtom
     monitor := self.registry monitor: nameSymbol
     self.router unsilence: monitor checkName
-    HTTPResponse
-      new: #{
-        #status => 200,
-        #headers => #(#("content-type", "application/json")),
-        #body => Json generate: #{"silenced" => false}
-      }
+    HTTPResponse new: #{
+      #status => 200,
+      #headers => #(#("content-type", "application/json")),
+      #body => Json generate: #{"silenced" => false}
+    }
 
   /// Parse `{"seconds": N}` from a silence request body, defaulting to
   /// 3600 (1 hour) when the body is empty, isn't valid JSON, or omits
@@ -378,9 +338,7 @@ typed Actor subclass: Dashboard
       _ -> ""
     ]
     parsed :: Result(Dictionary) := Json parse: text
-    parsed ifOk: [:data |
-      data at: "seconds" ifAbsent: [3600]
-    ] ifError: [:err | 3600]
+    parsed ifOk: [:data | data at: "seconds" ifAbsent: [3600]] ifError: [:err | 3600]
 
   // ===== Static file serving =====
 
@@ -389,50 +347,39 @@ typed Actor subclass: Dashboard
   serveStatic: req :: HTTPRequest -> HTTPResponse =>
     filePath := req param: "path"
     // Guard against directory traversal
-    (filePath includesSubstring: "..")
-      ifTrue: [
-        ^HTTPResponse
-          new: #{
-            #status => 403,
-            #headers => #(#("content-type", "text/plain")),
-            #body => "Forbidden"
-          }
-      ]
+    (filePath includesSubstring: "..") ifTrue: [
+      ^HTTPResponse new: #{
+        #status => 403,
+        #headers => #(#("content-type", "text/plain")),
+        #body => "Forbidden"
+      }
+    ]
     fullPath := "static/" ++ filePath
     contentType := self contentTypeFor: filePath
     fileResult := File readAll: fullPath
     fileResult isOk
       ifTrue: [
-        HTTPResponse
-          new: #{
-            #status => 200,
-            #headers => #(#("content-type", contentType)),
-            #body => fileResult unwrap
-          }
+        HTTPResponse new: #{
+          #status => 200,
+          #headers => #(#("content-type", contentType)),
+          #body => fileResult unwrap
+        }
       ]
       ifFalse: [
-        HTTPResponse
-          new: #{
-            #status => 404,
-            #headers => #(#("content-type", "text/plain")),
-            #body => "Not Found"
-          }
+        HTTPResponse new: #{
+          #status => 404,
+          #headers => #(#("content-type", "text/plain")),
+          #body => "Not Found"
+        }
       ]
 
   // ===== Helpers =====
 
   /// Wrap `content` in the standard HTML layout with `title` and stylesheet.
   layout: title :: String content: content :: String -> String =>
-    "<!DOCTYPE html><html><head>"
-      ++ "<meta charset=""utf-8"">"
-      ++ "<title>"
-      ++ title
-      ++ "</title>"
-      ++ "<link rel=""stylesheet"" href=""/static/style.css"">"
-      ++ "</head><body>"
-      ++ content
-      ++ "<script src=""/static/app.js""></script>"
-      ++ "</body></html>"
+    "<!DOCTYPE html><html><head>" ++ "<meta charset=""utf-8"">" ++ "<title>" ++ title ++ "</title>"
+      ++ "<link rel=""stylesheet"" href=""/static/style.css"">" ++ "</head><body>" ++ content
+      ++ "<script src=""/static/app.js""></script>" ++ "</body></html>"
 
   /// Determine content-type from a file extension.
   contentTypeFor: path :: String -> String =>
@@ -458,11 +405,10 @@ typed Actor subclass: Dashboard
 
   /// Stop the underlying HTTP server.
   shutdown -> Dashboard =>
-    (self hasField: #server)
-      ifTrue: [
-        self.server stop
-        self clearField: #server
-      ]
+    (self hasField: #server) ifTrue: [
+      self.server stop
+      self clearField: #server
+    ]
     self
 
   /// OTP calls this on a graceful stop (e.g. `Actor>>stop`) — stop our

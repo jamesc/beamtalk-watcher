@@ -15,23 +15,16 @@ sealed typed Value subclass: CheckResult
 
   /// Create a passing check result.
   class ok: name :: String details: details :: String -> CheckResult =>
-    self
-      new: #{
-        #status => #ok,
-        #checkName => name,
-        #details => details,
-        #timestamp => DateTime now
-      }
+    self new: #{#status => #ok, #checkName => name, #details => details, #timestamp => DateTime now}
 
   /// Create a failing check result.
   class fail: name :: String details: details :: String -> CheckResult =>
-    self
-      new: #{
-        #status => #fail,
-        #checkName => name,
-        #details => details,
-        #timestamp => DateTime now
-      }
+    self new: #{
+      #status => #fail,
+      #checkName => name,
+      #details => details,
+      #timestamp => DateTime now
+    }
 
   /// True when the check passed.
   isOk -> Boolean => self.status == #ok

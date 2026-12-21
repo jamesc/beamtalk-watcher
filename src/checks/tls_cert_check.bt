@@ -57,15 +57,9 @@ sealed typed Value subclass: TlsCertCheck
   /// `hostCharlist` for why this exists instead of an Erlang round-trip.
   class hostCharCodes -> Dictionary(String, Integer) =>
     dict := #{}
-    97 to: 122 do: [:code |
-      dict := dict at: (String fromCodePoint: code) put: code
-    ]
-    65 to: 90 do: [:code |
-      dict := dict at: (String fromCodePoint: code) put: code
-    ]
-    48 to: 57 do: [:code |
-      dict := dict at: (String fromCodePoint: code) put: code
-    ]
+    97 to: 122 do: [:code | dict := dict at: (String fromCodePoint: code) put: code]
+    65 to: 90 do: [:code | dict := dict at: (String fromCodePoint: code) put: code]
+    48 to: 57 do: [:code | dict := dict at: (String fromCodePoint: code) put: code]
     dict := dict at: "-" put: 45
     dict at: "." put: 46
 
@@ -74,9 +68,7 @@ sealed typed Value subclass: TlsCertCheck
   /// Perform the TLS handshake and return a CheckResult describing the outcome.
   check -> CheckResult =>
     result := self connectAndValidate
-    result ifOk: [:sock |
-      self okResultFor: sock
-    ] ifError: [:err | self errorResultFor: err]
+    result ifOk: [:sock | self okResultFor: sock] ifError: [:err | self errorResultFor: err]
 
   /// Human-readable name — "TLS <host>:<port>".
   name -> String => "TLS " ++ self.host ++ ":" ++ self.port printString
@@ -101,7 +93,11 @@ sealed typed Value subclass: TlsCertCheck
   /// this makes the handshake itself validate the chain, expiry, and
   /// hostname, so a successful connect is the entire check.
   internal connectOptions -> List =>
-    #((Tuple withAll: #(#verify, #verify_peer)), (Tuple withAll: #(#server_name_indication, self hostCharlist)), (Tuple withAll: #(#cacerts, self systemCaCerts)))
+    #(
+      (Tuple withAll: #(#verify, #verify_peer)),
+      (Tuple withAll: #(#server_name_indication, self hostCharlist)),
+      (Tuple withAll: #(#cacerts, self systemCaCerts))
+    )
 
   /// public_key:cacerts_get/0 — the OS's default trusted CA bundle.
   internal systemCaCerts -> Object => self publicKeyModule cacerts_get
@@ -123,12 +119,9 @@ sealed typed Value subclass: TlsCertCheck
   internal hostCharlist -> List(Integer) =>
     codes := TlsCertCheck hostCharCodes
     chars := self.host asList
-    chars
-      collect: [:ch |
-        codes at: ch ifAbsent: [
-          ^Error signal: "Unsupported character in TLS host: " ++ ch
-        ]
-      ]
+    chars collect: [:ch |
+      codes at: ch ifAbsent: [^Error signal: "Unsupported character in TLS host: " ++ ch]
+    ]
 
   /// Close the now-verified socket and build the `ok` result.
   internal okResultFor: sock :: Object -> CheckResult =>

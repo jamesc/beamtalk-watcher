@@ -33,11 +33,7 @@ TestCase subclass: MonitorTest
   monitorWith: results :: List(CheckResult) threshold: t :: Integer -> Dictionary =>
     check := ScriptedHealthCheck named: "scripted" results: results
     listener := RecordingListener spawn
-    monitor := Monitor
-      check: check
-      interval: 60
-      threshold: t
-      listener: listener
+    monitor := Monitor check: check interval: 60 threshold: t listener: listener
     #{#monitor => monitor, #check => check, #listener => listener}
 
   // ===== Acceptance: first success emits no event =====
@@ -233,11 +229,7 @@ TestCase subclass: MonitorTest
     ok := self okResult
     check := ScriptedHealthCheck named: "periodic" results: (List withAll: #(ok))
     listener := RecordingListener spawn
-    monitor := Monitor
-      check: check
-      interval: 1
-      threshold: 3
-      listener: listener
+    monitor := Monitor check: check interval: 1 threshold: 3 listener: listener
     monitor start
     self assert: check callCount >= 1
     monitor stopMonitoring
@@ -249,11 +241,7 @@ TestCase subclass: MonitorTest
     ok := self okResult
     check := ScriptedHealthCheck named: "idempotent" results: (List withAll: #(ok))
     listener := RecordingListener spawn
-    monitor := Monitor
-      check: check
-      interval: 60
-      threshold: 3
-      listener: listener
+    monitor := Monitor check: check interval: 60 threshold: 3 listener: listener
     monitor start
     monitor start
     self assert: check callCount equals: 1
@@ -263,11 +251,7 @@ TestCase subclass: MonitorTest
     ok := self okResult
     check := ScriptedHealthCheck named: "stoppable" results: (List withAll: #(ok))
     listener := RecordingListener spawn
-    monitor := Monitor
-      check: check
-      interval: 60
-      threshold: 3
-      listener: listener
+    monitor := Monitor check: check interval: 60 threshold: 3 listener: listener
     monitor start
     monitor stopMonitoring
     // Calling stopMonitoring a second time must be a no-op, not an error.

@@ -15,16 +15,19 @@ sealed typed Value subclass: MonitorEvent
   field: timestamp :: DateTime = DateTime now
 
   /// Factory — auto-stamps timestamp with DateTime now.
-  class type: t :: Symbol monitor: m :: Actor | Nil check: c :: HealthCheck | Nil result: r :: CheckResult | Nil previousStatus: ps :: Symbol -> MonitorEvent =>
-    self
-      new: #{
-        #type => t,
-        #monitor => m,
-        #check => c,
-        #result => r,
-        #previousStatus => ps,
-        #timestamp => DateTime now
-      }
+  class type: t :: Symbol
+      monitor: m :: Actor | Nil
+      check: c :: HealthCheck | Nil
+      result: r :: CheckResult | Nil
+      previousStatus: ps :: Symbol -> MonitorEvent =>
+    self new: #{
+      #type => t,
+      #monitor => m,
+      #check => c,
+      #result => r,
+      #previousStatus => ps,
+      #timestamp => DateTime now
+    }
 
   /// Predicate — true when this event represents an alert.
   isAlert -> Boolean => self.type == #alert
