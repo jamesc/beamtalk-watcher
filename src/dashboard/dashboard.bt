@@ -245,7 +245,7 @@ typed Actor subclass: Dashboard
 
   /// JSON-shape a single subsystem/check health entry (`#name`/`#alive`/
   /// `#restartCount`) for `apiHealth:`.
-  internal healthEntryJson: entry :: Dictionary -> Dictionary =>
+  internal healthEntryJson: entry :: Dictionary(Symbol, Dynamic) -> Dictionary =>
     #{
       "name" => (entry at: #name) displayString,
       "alive" => entry at: #alive,

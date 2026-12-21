@@ -42,7 +42,7 @@ TestCase subclass: AlertLogTest
     log record: a1
     log record: a2
     log record: a3
-    list :: List := log recent: 3
+    list := log recent: 3
     self assert: (list at: 1) checkName equals: "third"
     self assert: (list at: 2) checkName equals: "second"
     self assert: (list at: 3) checkName equals: "first"
@@ -54,7 +54,7 @@ TestCase subclass: AlertLogTest
     log record: (self alertNamed: "b" at: "2026-05-03T10:00:01Z")
     log record: (self alertNamed: "c" at: "2026-05-03T10:00:02Z")
     log record: (self alertNamed: "d" at: "2026-05-03T10:00:03Z")
-    list :: List := log recent: 2
+    list := log recent: 2
     self assert: list size equals: 2
     self assert: (list at: 1) checkName equals: "d"
     self assert: (list at: 2) checkName equals: "c"
@@ -62,7 +62,7 @@ TestCase subclass: AlertLogTest
   testRecentLargerThanLogReturnsAll =>
     log := AlertLog spawn
     log record: (self alertNamed: "only" at: "2026-05-03T10:00:00Z")
-    list :: List := log recent: 100
+    list := log recent: 100
     self assert: list size equals: 1
 
   testRecentZeroReturnsEmpty =>
@@ -77,7 +77,7 @@ TestCase subclass: AlertLogTest
     log record: (self alertNamed: "db" at: "2026-05-03T10:00:01Z")
     log record: (self alertNamed: "api" at: "2026-05-03T10:00:02Z")
     log record: (self alertNamed: "db" at: "2026-05-03T10:00:03Z")
-    apiAlerts :: List := log forCheck: "api"
+    apiAlerts := log forCheck: "api"
     self assert: apiAlerts size equals: 2
     self assert: (apiAlerts at: 1) checkName equals: "api"
     self assert: (apiAlerts at: 2) checkName equals: "api"
@@ -87,7 +87,7 @@ TestCase subclass: AlertLogTest
     log record: (self alertNamed: "api" at: "2026-05-03T10:00:00Z")
     log record: (self alertNamed: "db" at: "2026-05-03T10:00:01Z")
     log record: (self alertNamed: "api" at: "2026-05-03T10:00:02Z")
-    apiAlerts :: List := log forCheck: "api"
+    apiAlerts := log forCheck: "api"
     self assert: (apiAlerts at: 1) timestamp equals: "2026-05-03T10:00:02Z"
     self assert: (apiAlerts at: 2) timestamp equals: "2026-05-03T10:00:00Z"
 
@@ -102,7 +102,7 @@ TestCase subclass: AlertLogTest
     log record: (self alertNamed: "a" at: "2026-05-03T10:00:00Z")
     log record: (self alertNamed: "b" at: "2026-05-03T10:00:01Z")
     log record: (self alertNamed: "c" at: "2026-05-03T10:00:02Z")
-    recent :: List := log since: "2026-05-03T10:00:01Z"
+    recent := log since: "2026-05-03T10:00:01Z"
     self assert: recent size equals: 2
     self assert: (recent at: 1) checkName equals: "c"
     self assert: (recent at: 2) checkName equals: "b"
@@ -132,7 +132,7 @@ TestCase subclass: AlertLogTest
     log record: (self alertNamed: "second" at: "02")
     log record: (self alertNamed: "third" at: "03")
     log record: (self alertNamed: "fourth" at: "04")
-    list :: List := log recent: 10
+    list := log recent: 10
     self assert: list size equals: 3
     self assert: (list at: 1) checkName equals: "fourth"
     self assert: (list at: 2) checkName equals: "third"

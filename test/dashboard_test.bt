@@ -108,12 +108,12 @@ TestCase subclass: DashboardTest
 
   testApiStatusReturnsParseableJson =>
     resp := (HTTPClient get: self baseUrl ++ "/api/status") unwrap
-    parsed :: List := resp bodyAsJson unwrap
+    parsed :: List(Dictionary(String, Dynamic)) := resp bodyAsJson unwrap
     self assert: parsed size >= 1
 
   testApiStatusContainsMonitorEntry =>
     resp := (HTTPClient get: self baseUrl ++ "/api/status") unwrap
-    parsed :: List := resp bodyAsJson unwrap
+    parsed :: List(Dictionary(String, Dynamic)) := resp bodyAsJson unwrap
     entry := parsed at: 1
     self assert: (entry at: "name") equals: "web"
 
@@ -138,12 +138,12 @@ TestCase subclass: DashboardTest
 
   testApiAlertsReturnsParseableJson =>
     resp := (HTTPClient get: self baseUrl ++ "/api/alerts") unwrap
-    parsed :: List := resp bodyAsJson unwrap
+    parsed :: List(Dictionary(String, Dynamic)) := resp bodyAsJson unwrap
     self assert: parsed size >= 1
 
   testApiAlertsContainsAlertEntry =>
     resp := (HTTPClient get: self baseUrl ++ "/api/alerts") unwrap
-    parsed :: List := resp bodyAsJson unwrap
+    parsed :: List(Dictionary(String, Dynamic)) := resp bodyAsJson unwrap
     entry := parsed at: 1
     self assert: (entry at: "checkName") equals: "web"
     self assert: (entry at: "status") equals: "fail"
