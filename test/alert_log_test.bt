@@ -10,16 +10,15 @@ TestCase subclass: AlertLogTest
   /// Helper: build an Alert with the given fields. Other fields default to
   /// values acceptable for queries that don't read them.
   alertNamed: name :: String at: timestamp :: String -> Alert =>
-    Alert
-      fromWebhook: #{
-        "type" => "alert",
-        "check" => name,
-        "target" => "host:" ++ name,
-        "status" => "fail",
-        "details" => "synthetic",
-        "previousStatus" => "ok",
-        "timestamp" => timestamp
-      }
+    Alert fromWebhook: #{
+      "type" => "alert",
+      "check" => name,
+      "target" => "host:" ++ name,
+      "status" => "fail",
+      "details" => "synthetic",
+      "previousStatus" => "ok",
+      "timestamp" => timestamp
+    }
 
   // --- Empty log ---
   testNewLogIsEmpty =>
@@ -124,9 +123,7 @@ TestCase subclass: AlertLogTest
     // Spawn with a small maxSize so the test runs fast while still
     // exercising the same truncation code path used at the 1000 default.
     log := AlertLog spawnWith: #{#maxSize => 5}
-    1 to: 10 do: [:i |
-      log record: (self alertNamed: "c" ++ i printString at: i printString)
-    ]
+    1 to: 10 do: [:i | log record: (self alertNamed: "c" ++ i printString at: i printString)]
     self assert: log count equals: 5
 
   testOldestEntriesAreDroppedFirst =>

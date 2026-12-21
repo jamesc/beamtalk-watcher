@@ -34,14 +34,11 @@ TestCase subclass: WebhookChannelTest
 
   /// Build a MonitorEvent with a StubCheck and CheckResult for testing.
   sampleEvent -> MonitorEvent =>
-    check := StubCheck name: "HTTP http://localhost:3000/health" target: "http://localhost:3000/health"
+    check := StubCheck
+      name: "HTTP http://localhost:3000/health"
+      target: "http://localhost:3000/health"
     result := CheckResult fail: "HTTP http://localhost:3000/health" details: "Expected 200, got 503"
-    MonitorEvent
-      type: #alert
-      monitor: nil
-      check: check
-      result: result
-      previousStatus: #ok
+    MonitorEvent type: #alert monitor: nil check: check result: result previousStatus: #ok
 
   // ----- Successful POST (no retry) -----
   testSuccessfulPostNoRetry =>
@@ -92,13 +89,12 @@ TestCase subclass: WebhookChannelTest
   testRetryOnConnectionRefused =>
     // Port 1 is reserved and effectively never listening.
     // Use a short timeout so the test doesn't wait for the default 5s.
-    channel := WebhookChannel
-      spawnWith: #{
-        #url => "http://127.0.0.1:1/webhook",
-        #maxRetries => 3,
-        #retryDelay => 50,
-        #timeout => 200
-      }
+    channel := WebhookChannel spawnWith: #{
+      #url => "http://127.0.0.1:1/webhook",
+      #maxRetries => 3,
+      #retryDelay => 50,
+      #timeout => 200
+    }
     channel deliver: self sampleEvent
     // Wait for retries to complete: 3 attempts * 200ms timeout + backoff delays
     (Erlang timer) sleep: 2000
@@ -106,14 +102,11 @@ TestCase subclass: WebhookChannelTest
 
   // ----- Payload JSON shape -----
   testPayloadJsonShape =>
-    check := StubCheck name: "HTTP http://localhost:3000/health" target: "http://localhost:3000/health"
+    check := StubCheck
+      name: "HTTP http://localhost:3000/health"
+      target: "http://localhost:3000/health"
     result := CheckResult fail: "HTTP http://localhost:3000/health" details: "Expected 200, got 503"
-    event := MonitorEvent
-      type: #alert
-      monitor: nil
-      check: check
-      result: result
-      previousStatus: #ok
+    event := MonitorEvent type: #alert monitor: nil check: check result: result previousStatus: #ok
     channel := WebhookChannel url: "http://example.com/hook"
     payload := channel buildPayload: event
     parsed :: Dictionary(String, Dynamic) := (Json parse: payload) unwrap
@@ -155,9 +148,9 @@ TestCase subclass: WebhookChannelTest
       start: 0
       handler: [:req |
         n := ctr increment
-        n <= 2 ifTrue: [
-          HTTPResponse new: #{#status => 500, #body => "error"}
-        ] ifFalse: [HTTPResponse new: #{#status => 200, #body => "ok"}]
+        n <= 2
+          ifTrue: [HTTPResponse new: #{#status => 500, #body => "error"}]
+          ifFalse: [HTTPResponse new: #{#status => 200, #body => "ok"}]
       ]
     // Warm up: ensure server is ready
     warmup := HTTPClient post: (self urlFor: "/warmup") body: ""

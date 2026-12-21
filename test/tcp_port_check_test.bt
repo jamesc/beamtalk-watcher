@@ -40,10 +40,7 @@ TestCase subclass: TcpPortCheckTest
     self assert: check timeout equals: 3000
 
   testFactoryWithTimeoutSetsAllFields =>
-    check := TcpPortCheck
-      host: "127.0.0.1"
-      port: 5432
-      timeout: 1500
+    check := TcpPortCheck host: "127.0.0.1" port: 5432 timeout: 1500
     self assert: check timeout equals: 1500
 
   testNameAndTargetIncludeHostAndPort =>
@@ -64,10 +61,7 @@ TestCase subclass: TcpPortCheckTest
     // Port 1 (TCPMUX) is reserved and effectively never listening on dev
     // hosts — use that to provoke a connection-refused error without racing
     // ephemeral port allocation.
-    check := TcpPortCheck
-      host: "127.0.0.1"
-      port: 1
-      timeout: 1000
+    check := TcpPortCheck host: "127.0.0.1" port: 1 timeout: 1000
     result := check check
     self assert: result isFail
     self assert: (result details includesSubstring: "TCP error")
@@ -75,10 +69,7 @@ TestCase subclass: TcpPortCheckTest
   // ----- bad host: DNS resolution fails -----
   testBadHostProducesFailResult =>
     // .invalid is reserved by RFC 2606 and guaranteed never to resolve.
-    check := TcpPortCheck
-      host: "no-such-host.invalid"
-      port: 80
-      timeout: 1000
+    check := TcpPortCheck host: "no-such-host.invalid" port: 80 timeout: 1000
     result := check check
     self assert: result isFail
     self assert: (result details includesSubstring: "TCP error")

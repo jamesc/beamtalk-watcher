@@ -17,10 +17,9 @@ typed Value subclass: MonitorExistsPlug
     (self.registry names includes: name asAtom)
       ifTrue: [next value: request]
       ifFalse: [
-        HTTPResponse
-          new: #{
-            #status => 404,
-            #headers => #(#("content-type", "application/json")),
-            #body => "\{""error"":""monitor not found""}"
-          }
+        HTTPResponse new: #{
+          #status => 404,
+          #headers => #(#("content-type", "application/json")),
+          #body => "\{""error"":""monitor not found""}"
+        }
       ]

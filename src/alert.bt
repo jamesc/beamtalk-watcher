@@ -16,17 +16,16 @@ sealed typed Value subclass: Alert
   /// Build an Alert from a parsed webhook Dictionary.
   /// The dictionary uses string keys matching the WebhookChannel JSON format.
   class fromWebhook: data :: Dictionary -> Alert =>
-    self
-      new: #{
-        #type => data at: "type",
-        #checkName => data at: "check",
-        #target => data at: "target",
-        #status => data at: "status",
-        #details => data at: "details",
-        #previousStatus => data at: "previousStatus",
-        #timestamp => data at: "timestamp",
-        #receivedAt => DateTime now
-      }
+    self new: #{
+      #type => data at: "type",
+      #checkName => data at: "check",
+      #target => data at: "target",
+      #status => data at: "status",
+      #details => data at: "details",
+      #previousStatus => data at: "previousStatus",
+      #timestamp => data at: "timestamp",
+      #receivedAt => DateTime now
+    }
 
   /// True when this alert represents a failure notification.
   isAlert -> Boolean => self.type == "alert"

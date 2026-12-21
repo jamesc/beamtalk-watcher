@@ -31,11 +31,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    monitor := registry
-      add: check
-      name: #web
-      interval: 60
-      threshold: 3
+    monitor := registry add: check name: #web interval: 60 threshold: 3
     self assert: (registry names includes: #web)
     monitor stopMonitoring
 
@@ -43,11 +39,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "api"
-    monitor := registry
-      add: check
-      name: #api
-      interval: 30
-      threshold: 2
+    monitor := registry add: check name: #api interval: 30 threshold: 2
     self assert: monitor class equals: Monitor
     monitor stopMonitoring
 
@@ -57,11 +49,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "db"
-    monitor := registry
-      add: check
-      name: #db
-      interval: 60
-      threshold: 3
+    monitor := registry add: check name: #db interval: 60 threshold: 3
     self assert: check callCount >= 1
     monitor stopMonitoring
 
@@ -70,16 +58,8 @@ TestCase subclass: CheckRegistryTest
     registry :: CheckRegistry := rig at: #registry
     check1 := self okCheck: "web"
     check2 := self okCheck: "api"
-    m1 := registry
-      add: check1
-      name: #web
-      interval: 60
-      threshold: 3
-    m2 := registry
-      add: check2
-      name: #api
-      interval: 30
-      threshold: 2
+    m1 := registry add: check1 name: #web interval: 60 threshold: 3
+    m2 := registry add: check2 name: #api interval: 30 threshold: 2
     self assert: registry names size equals: 2
     self assert: (registry names includes: #web)
     self assert: (registry names includes: #api)
@@ -91,11 +71,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "temp"
-    _monitor := registry
-      add: check
-      name: #temp
-      interval: 60
-      threshold: 3
+    _monitor := registry add: check name: #temp interval: 60 threshold: 3
     registry remove: #temp
     self deny: (registry names includes: #temp)
 
@@ -105,11 +81,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "ephemeral"
-    registry
-      add: check
-      name: #ephemeral
-      interval: 60
-      threshold: 3
+    registry add: check name: #ephemeral interval: 60 threshold: 3
     registry remove: #ephemeral
     self assert: registry names size equals: 0
 
@@ -123,11 +95,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    monitor := registry
-      add: check
-      name: #web
-      interval: 60
-      threshold: 3
+    monitor := registry add: check name: #web interval: 60 threshold: 3
     snapshots := registry status
     self assert: snapshots size equals: 1
     monitor stopMonitoring
@@ -136,11 +104,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    monitor := registry
-      add: check
-      name: #web
-      interval: 60
-      threshold: 3
+    monitor := registry add: check name: #web interval: 60 threshold: 3
     snapshots := registry status
     snapshot := snapshots at: 1
     self assert: (snapshot includesKey: #name)
@@ -153,11 +117,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "healthy"
-    monitor := registry
-      add: check
-      name: #healthy
-      interval: 60
-      threshold: 3
+    monitor := registry add: check name: #healthy interval: 60 threshold: 3
     // Drive the monitor directly to populate its state
     monitor runCheck
     snapshots := registry status
@@ -177,16 +137,8 @@ TestCase subclass: CheckRegistryTest
     registry :: CheckRegistry := rig at: #registry
     check1 := self okCheck: "web"
     check2 := self failCheck: "db"
-    m1 := registry
-      add: check1
-      name: #web
-      interval: 60
-      threshold: 3
-    m2 := registry
-      add: check2
-      name: #db
-      interval: 60
-      threshold: 3
+    m1 := registry add: check1 name: #web interval: 60 threshold: 3
+    m2 := registry add: check2 name: #db interval: 60 threshold: 3
     snapshots := registry status
     self assert: snapshots size equals: 2
     m1 stopMonitoring
@@ -197,11 +149,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    added := registry
-      add: check
-      name: #web
-      interval: 60
-      threshold: 3
+    added := registry add: check name: #web interval: 60 threshold: 3
     looked := registry monitor: #web
     self assert: added equals: looked
     added stopMonitoring
@@ -221,11 +169,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "alpha"
-    monitor := registry
-      add: check
-      name: #alpha
-      interval: 60
-      threshold: 3
+    monitor := registry add: check name: #alpha interval: 60 threshold: 3
     self assert: (registry names includes: #alpha)
     monitor stopMonitoring
 
@@ -243,11 +187,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    original := registry
-      add: check
-      name: #web
-      interval: 60
-      threshold: 3
+    original := registry add: check name: #web interval: 60 threshold: 3
     original kill
     (Erlang timer) sleep: 300
     self assert: (registry names includes: #web)
@@ -259,11 +199,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    original := registry
-      add: check
-      name: #web
-      interval: 45
-      threshold: 7
+    original := registry add: check name: #web interval: 45 threshold: 7
     original kill
     (Erlang timer) sleep: 300
     respawned := registry monitor: #web
@@ -274,11 +210,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    original := registry
-      add: check
-      name: #web
-      interval: 60
-      threshold: 3
+    original := registry add: check name: #web interval: 60 threshold: 3
     original kill
     (Erlang timer) sleep: 300
     respawned := registry monitor: #web
@@ -290,11 +222,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "temp"
-    registry
-      add: check
-      name: #temp
-      interval: 60
-      threshold: 3
+    registry add: check name: #temp interval: 60 threshold: 3
     registry remove: #temp
     // `terminateChild:` inside `remove:` also fires `onExit:` on the
     // now-dead Monitor — this pins down that `remove:` isn't undone by
@@ -317,11 +245,7 @@ TestCase subclass: CheckRegistryTest
     // A long interval keeps the Timer from firing a scheduled check
     // mid-test — every crash here is a deliberate `kill`, not the check
     // itself failing.
-    registry
-      add: check
-      name: #flaky
-      interval: 9999
-      threshold: 3
+    registry add: check name: #flaky interval: 9999 threshold: 3
     1
       to: CheckRegistry maxRestarts + 1
       do: [:i |
@@ -340,11 +264,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    original := registry
-      add: check
-      name: #web
-      interval: 9999
-      threshold: 3
+    original := registry add: check name: #web interval: 9999 threshold: 3
     original kill
     (Erlang timer) sleep: 300
     self assert: (registry names includes: #web)
@@ -360,11 +280,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    monitor := registry
-      add: check
-      name: #web
-      interval: 60
-      threshold: 3
+    monitor := registry add: check name: #web interval: 60 threshold: 3
     health := registry restartHealth
     self assert: health size equals: 1
     entry := health at: 1
@@ -377,11 +293,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "web"
-    original := registry
-      add: check
-      name: #web
-      interval: 9999
-      threshold: 3
+    original := registry add: check name: #web interval: 9999 threshold: 3
     original kill
     (Erlang timer) sleep: 300
     health := registry restartHealth
@@ -393,11 +305,7 @@ TestCase subclass: CheckRegistryTest
     rig := self registryWithRouter
     registry :: CheckRegistry := rig at: #registry
     check := self okCheck: "flaky"
-    registry
-      add: check
-      name: #flaky
-      interval: 9999
-      threshold: 3
+    registry add: check name: #flaky interval: 9999 threshold: 3
     1
       to: CheckRegistry maxRestarts + 1
       do: [:i |
@@ -414,16 +322,8 @@ TestCase subclass: CheckRegistryTest
   testShutdownStopsOnlyItsOwnSupervisor =>
     mine :: CheckRegistry := self registryWithRouter at: #registry
     other :: CheckRegistry := self registryWithRouter at: #registry
-    mine
-      add: (self okCheck: "mine")
-      name: #mine
-      interval: 9999
-      threshold: 3
-    other
-      add: (self okCheck: "other")
-      name: #other
-      interval: 9999
-      threshold: 3
+    mine add: (self okCheck: "mine") name: #mine interval: 9999 threshold: 3
+    other add: (self okCheck: "other") name: #other interval: 9999 threshold: 3
     mySupervisor := mine supervisor
     otherSupervisor := other supervisor
     self deny: mySupervisor == otherSupervisor

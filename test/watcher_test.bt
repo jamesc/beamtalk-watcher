@@ -64,13 +64,12 @@ TestCase subclass: WatcherTest
     self assert: self.watcher router channels size equals: 0
 
   testWebhookChannelAddedWhenUrlPresent =>
-    w := Watcher
-      startWith: #{
-        #dashboardPort => 0,
-        #receiverPort => 0,
-        #webhookUrl => "http://localhost:9999/hook",
-        #checks => #()
-      }
+    w := Watcher startWith: #{
+      #dashboardPort => 0,
+      #receiverPort => 0,
+      #webhookUrl => "http://localhost:9999/hook",
+      #checks => #()
+    }
     self assert: w router channels size equals: 1
     w shutdown
 
@@ -103,14 +102,13 @@ TestCase subclass: WatcherTest
     self assert: check target equals: "example.com:8443"
 
   testAddProcessCheckRegistersByName =>
-    self.watcher
-      addCheckFromConfig: #{
-        #type => #process,
-        #name => #worker,
-        #process => #kernel_sup,
-        #interval => 9999,
-        #threshold => 3
-      }
+    self.watcher addCheckFromConfig: #{
+      #type => #process,
+      #name => #worker,
+      #process => #kernel_sup,
+      #interval => 9999,
+      #threshold => 3
+    }
     self assert: (self.watcher registry names includes: #worker)
 
   testAddCheckHonorsDefaultIntervalAndThreshold =>
@@ -132,21 +130,13 @@ TestCase subclass: WatcherTest
   // that `NotificationRouter` itself works (see NotificationRouterTest
   // for that).
   testSilenceSuppressesNotificationsForNamedCheck =>
-    self.watcher addCheckFromConfig: #{
-      #type => #process,
-      #name => #worker,
-      #process => #kernel_sup
-    }
+    self.watcher addCheckFromConfig: #{#type => #process, #name => #worker, #process => #kernel_sup}
     self.watcher silence: #worker for: 3600
     monitor := self.watcher registry monitor: #worker
     self assert: (self.watcher router isSilenced: monitor checkName)
 
   testUnsilenceRestoresNotificationsForNamedCheck =>
-    self.watcher addCheckFromConfig: #{
-      #type => #process,
-      #name => #worker,
-      #process => #kernel_sup
-    }
+    self.watcher addCheckFromConfig: #{#type => #process, #name => #worker, #process => #kernel_sup}
     self.watcher silence: #worker for: 3600
     self.watcher unsilence: #worker
     monitor := self.watcher registry monitor: #worker
@@ -165,24 +155,26 @@ TestCase subclass: WatcherTest
       raise: #signal
 
   testStartupChecksFromConfig =>
-    w := Watcher
-      startWith: #{
-        #dashboardPort => 0,
-        #receiverPort => 0,
-        #checks => #(#{
+    w := Watcher startWith: #{
+      #dashboardPort => 0,
+      #receiverPort => 0,
+      #checks => #(
+        #{
           #type => #process,
           #name => #web,
           #process => #kernel_sup,
           #interval => 9999,
           #threshold => 3
-        }, #{
+        },
+        #{
           #type => #process,
           #name => #db,
           #process => #kernel_sup,
           #interval => 9999,
           #threshold => 3
-        })
-      }
+        }
+      )
+    }
     self assert: w registry names size equals: 2
     self assert: (w registry names includes: #web)
     self assert: (w registry names includes: #db)
@@ -301,11 +293,10 @@ TestCase subclass: WatcherTest
   testSubsystemHealthReportsAliveAndNoRestartsInitially =>
     health := self.watcher subsystemHealth
     subsystems := health at: #subsystems
-    subsystems
-      do: [:s |
-        self assert: (s at: #alive)
-        self assert: (s at: #restartCount) equals: 0
-      ]
+    subsystems do: [:s |
+      self assert: (s at: #alive)
+      self assert: (s at: #restartCount) equals: 0
+    ]
 
   testSubsystemHealthChecksEmptyWithNoChecksConfigured =>
     health := self.watcher subsystemHealth
@@ -348,26 +339,26 @@ TestCase subclass: WatcherTest
   // `MonitorSupervisor` instance, so stopping one Watcher leaves another
   // Watcher's Monitors running.
   testWatchersHaveIndependentMonitorSupervisors =>
-    other := Watcher
-      startWith: #{
-        #dashboardPort => 0,
-        #receiverPort => 0,
-        #checks => #(#{
+    other := Watcher startWith: #{
+      #dashboardPort => 0,
+      #receiverPort => 0,
+      #checks => #(
+        #{
           #type => #process,
           #name => #db,
           #process => #kernel_sup,
           #interval => 9999,
           #threshold => 3
-        })
-      }
-    self.watcher
-      addCheckFromConfig: #{
-        #type => #process,
-        #name => #web,
-        #process => #kernel_sup,
-        #interval => 9999,
-        #threshold => 3
-      }
+        }
+      )
+    }
+    self.watcher addCheckFromConfig: #{
+      #type => #process,
+      #name => #web,
+      #process => #kernel_sup,
+      #interval => 9999,
+      #threshold => 3
+    }
     mySupervisor := self.watcher registry supervisor
     otherSupervisor := other registry supervisor
     self deny: mySupervisor == otherSupervisor
@@ -379,14 +370,13 @@ TestCase subclass: WatcherTest
     other shutdown
 
   testRegistryCrashStopsItsMonitorSupervisor =>
-    self.watcher
-      addCheckFromConfig: #{
-        #type => #process,
-        #name => #web,
-        #process => #kernel_sup,
-        #interval => 9999,
-        #threshold => 3
-      }
+    self.watcher addCheckFromConfig: #{
+      #type => #process,
+      #name => #web,
+      #process => #kernel_sup,
+      #interval => 9999,
+      #threshold => 3
+    }
     original := self.watcher registry supervisor
     orphan := self.watcher registry monitor: #web
     self.watcher registry kill
