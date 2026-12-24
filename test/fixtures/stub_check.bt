@@ -3,8 +3,8 @@
 
 /// Stub HealthCheck used by WebhookChannelTest.
 ///
-/// Provides `name` and `target` so that WebhookChannel.buildPayload: can
-/// access both fields from the event's check object.
+/// Conforms to HealthCheck. WebhookChannel.buildPayload: reads `name` and
+/// `target` from the event's check object.
 sealed typed Value subclass: StubCheck
   field: name :: String = ""
   field: target :: String = ""
@@ -18,3 +18,6 @@ sealed typed Value subclass: StubCheck
 
   /// The check target (matches HealthCheck protocol).
   target -> String => self.target
+
+  /// An always-passing result (matches HealthCheck protocol).
+  check -> CheckResult => CheckResult ok: self.name details: "stub"
