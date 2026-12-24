@@ -3,9 +3,8 @@
 
 /// Stub HealthCheck used by NotificationRouterTest.
 ///
-/// MonitorEvent dedup keys off `event check name`, so tests need a simple
-/// object that answers `name`. A plain Value with a `name` field is enough
-/// — no need for the full HealthCheck protocol here.
+/// MonitorEvent dedup keys off `event check name`, so only `name` matters
+/// to these tests; `check` and `target` are there to conform to HealthCheck.
 sealed typed Value subclass: NamedCheck
   field: name :: String = ""
 
@@ -14,3 +13,9 @@ sealed typed Value subclass: NamedCheck
 
   /// The check name (matches HealthCheck protocol).
   name -> String => self.name
+
+  /// The name doubles as the target (matches HealthCheck protocol).
+  target -> String => self.name
+
+  /// An always-passing result (matches HealthCheck protocol).
+  check -> CheckResult => CheckResult ok: self.name details: "stub"
